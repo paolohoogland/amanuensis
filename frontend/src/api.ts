@@ -8,10 +8,28 @@ export type Separation = {
   error: string | null
 }
 
+export type TranscribedNote = {
+  start: number
+  end: number
+  pitch: number
+  name: string
+  amplitude: number
+}
+
+export type Transcription = {
+  stem: string
+  status: Status
+  notes: TranscribedNote[]
+  error: string | null
+}
+
 export type SeparationApi = {
   upload(file: File): Promise<Separation>
   get(id: string): Promise<Separation>
   stemUrl(id: string, stem: string): string
+  transcribe(id: string, stem: string): Promise<Transcription>
+  getTranscription(id: string, stem: string): Promise<Transcription>
+  midiUrl(id: string, stem: string): string
 }
 
 export function isFinished(status: Status): boolean {
@@ -19,13 +37,15 @@ export function isFinished(status: Status): boolean {
 }
 
 export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
-  async function json(response: Promise<Response>): Promise<Separation> {
+  async function json<T>(response: Promise<Response>): Promise<T> {
     const resolved = await response
     if (!resolved.ok) {
       throw new Error(`Request failed: ${resolved.status}`)
     }
     return resolved.json()
   }
+
+  const transcriptionUrl = (id: string, stem: string) => `/separations/${id}/transcriptions/${stem}`
 
   return {
     upload(file) {
@@ -38,6 +58,15 @@ export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
     },
     stemUrl(id, stem) {
       return `/separations/${id}/stems/${stem}`
+    },
+    transcribe(id, stem) {
+      return json(fetcher(transcriptionUrl(id, stem), { method: 'POST' }))
+    },
+    getTranscription(id, stem) {
+      return json(fetcher(transcriptionUrl(id, stem)))
+    },
+    midiUrl(id, stem) {
+      return `${transcriptionUrl(id, stem)}/midi`
     },
   }
 }

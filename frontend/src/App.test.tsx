@@ -13,6 +13,9 @@ function fakeApi(...updates: Separation[]): SeparationApi {
     upload: vi.fn().mockResolvedValue(separation()),
     get: vi.fn().mockImplementation(() => Promise.resolve(updates.shift() ?? separation())),
     stemUrl: (id, stem) => `/separations/${id}/stems/${stem}`,
+    transcribe: vi.fn(),
+    getTranscription: vi.fn(),
+    midiUrl: (id, stem) => `/separations/${id}/transcriptions/${stem}/midi`,
   }
 }
 
@@ -76,6 +79,12 @@ describe('App', () => {
       'src',
       '/separations/abc/stems/background',
     )
+  })
+
+  it('offers transcriptions once the separation is done', async () => {
+    await uploadSong(fakeApi(separation({ status: 'done', stems: ['drums', 'guitar_1'] })))
+
+    expect(await screen.findByRole('button', { name: 'Transcribe guitar 1' })).toBeInTheDocument()
   })
 
   it('remembers the separation in the url', async () => {

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { isFinished, type SeparationApi } from './api'
 import { Mixer } from './mixer/Mixer'
+import { Transcriptions } from './transcription/Transcriptions'
 import { useSeparation } from './useSeparation'
 
 type Props = {
@@ -39,16 +40,25 @@ export default function App({ api, pollIntervalMs = 1000 }: Props) {
       {separation && <p role="status">Status: {separation.status}</p>}
       {(error ?? separation?.error) && <p role="alert">{error ?? separation?.error}</p>}
       {separation?.status === 'done' && (
-        <Mixer
-          key={separation.id}
-          tracks={separation.stems.map((stem) => ({
-            name: stem,
-            url: api.stemUrl(separation.id, stem),
-          }))}
-          background={
-            separation.background ? api.stemUrl(separation.id, separation.background) : undefined
-          }
-        />
+        <>
+          <Mixer
+            key={separation.id}
+            tracks={separation.stems.map((stem) => ({
+              name: stem,
+              url: api.stemUrl(separation.id, stem),
+            }))}
+            background={
+              separation.background ? api.stemUrl(separation.id, separation.background) : undefined
+            }
+          />
+          <Transcriptions
+            key={separation.id}
+            api={api}
+            separationId={separation.id}
+            stems={separation.stems}
+            pollIntervalMs={pollIntervalMs}
+          />
+        </>
       )}
     </main>
   )
