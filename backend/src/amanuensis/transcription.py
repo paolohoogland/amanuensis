@@ -5,7 +5,6 @@ from typing import Protocol
 from amanuensis.audio_io import read_wav
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
-from amanuensis.domain.retriggers import merge_retriggers
 from amanuensis.guitar_assignment import assign_by_pan
 from amanuensis.guitar_split import GUITAR
 from amanuensis.separation import SeparationService, Status
@@ -68,7 +67,7 @@ class TranscriptionService:
 
     def _transcribe(self, separation_id: str, stem: str) -> list[Note]:
         audio = self._audio(separation_id, stem)
-        return merge_retriggers(self._transcriber.transcribe(audio, INSTRUMENTS[stem]))
+        return self._transcriber.transcribe(audio, INSTRUMENTS[stem])
 
     def _transcribe_guitar_parts(self, separation_id: str) -> None:
         notes = self._transcribe(separation_id, GUITAR)

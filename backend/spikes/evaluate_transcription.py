@@ -14,12 +14,10 @@ from basic_pitch.note_creation import model_output_to_notes
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
-from amanuensis.domain.retriggers import merge_retriggers
 
 ONSETS = (0.5, 0.6, 0.7)
 FRAMES = (0.3, 0.4, 0.5)
 MELODIA = (True, False)
-MERGE = (False, True)
 
 
 @dataclass(frozen=True)
@@ -27,11 +25,9 @@ class Config:
     onset: float
     frame: float
     melodia: bool
-    merge: bool
 
     def __str__(self) -> str:
-        flags = ("melodia " if self.melodia else "") + ("merge" if self.merge else "")
-        return f"onset {self.onset} frame {self.frame} {flags}"
+        return f"onset {self.onset} frame {self.frame}{' melodia' if self.melodia else ''}"
 
 
 def reference(annotations: zipfile.ZipFile, excerpt: str) -> list[tuple[float, float, int]]:
@@ -54,8 +50,6 @@ def estimate(output: dict[str, np.ndarray], config: Config) -> list[tuple[float,
         melodia_trick=config.melodia,
     )
     notes = sorted(Note(float(s), float(e), Pitch(int(p)), float(a)) for s, e, p, a, _ in events)
-    if config.merge:
-        notes = merge_retriggers(notes)
     return [(note.start, note.end, note.pitch.midi) for note in notes]
 
 
@@ -84,7 +78,7 @@ def main() -> None:
         truths = {path: reference(annotations, path.stem.removesuffix("_mic")) for path in audio}
     outputs = {path: run_inference(path, model) for path in audio}
 
-    configs = [Config(*values) for values in itertools.product(ONSETS, FRAMES, MELODIA, MERGE)]
+    configs = [Config(*values) for values in itertools.product(ONSETS, FRAMES, MELODIA)]
     rows = []
     for config in configs:
         onset_scores, offset_scores = [], []
@@ -97,7 +91,7 @@ def main() -> None:
 
     print(f"{len(audio)} excerpts, {sum(len(t) for t in truths.values())} reference notes")
     print(f"{'config':<36}{'F1':>7}{'prec':>7}{'recall':>7}{'F1+off':>8}")
-    current = Config(0.5, 0.3, True, True)
+    current = Config(0.6, 0.3, False)
     for f, p, r, f_off, config in sorted(rows, key=lambda row: -row[0]):
         marker = "  <- app today" if config == current else ""
         print(f"{config!s:<36}{f:>7.3f}{p:>7.3f}{r:>7.3f}{f_off:>8.3f}{marker}")
