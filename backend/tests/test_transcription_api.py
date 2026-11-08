@@ -64,9 +64,7 @@ def transcribe(client: TestClient, separation_id: str, stem: str) -> dict[str, A
     return dict(client.get(f"/separations/{separation_id}/transcriptions/{stem}").json())
 
 
-def test_transcribes_the_bass_with_held_notes_merged(
-    song: tuple[TestClient, str], transcriber: FakeTranscriber
-) -> None:
+def test_transcribes_the_bass(song: tuple[TestClient, str], transcriber: FakeTranscriber) -> None:
     client, separation_id = song
 
     body = transcribe(client, separation_id, "bass")
@@ -74,7 +72,10 @@ def test_transcribes_the_bass_with_held_notes_merged(
     assert body == {
         "stem": "bass",
         "status": "done",
-        "notes": [{"start": 0.0, "end": 1.0, "pitch": 28, "name": "E1", "amplitude": 0.8}],
+        "notes": [
+            {"start": 0.0, "end": 0.5, "pitch": 28, "name": "E1", "amplitude": 0.8},
+            {"start": 0.5, "end": 1.0, "pitch": 28, "name": "E1", "amplitude": 0.4},
+        ],
         "error": None,
     }
     assert transcriber.calls == [("bass", Instrument.BASS)]

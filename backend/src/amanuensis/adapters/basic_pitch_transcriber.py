@@ -11,9 +11,15 @@ from amanuensis.domain.pitch import Pitch
 
 
 class BasicPitchTranscriber:
-    def __init__(self, onset_threshold: float = 0.5, frame_threshold: float = 0.3) -> None:
+    def __init__(
+        self,
+        onset_threshold: float = 0.6,
+        frame_threshold: float = 0.3,
+        melodia_trick: bool = False,
+    ) -> None:
         self._onset_threshold = onset_threshold
         self._frame_threshold = frame_threshold
+        self._melodia_trick = melodia_trick
         self._lock = Lock()
 
     @cached_property
@@ -27,6 +33,7 @@ class BasicPitchTranscriber:
                 self._model,
                 onset_threshold=self._onset_threshold,
                 frame_threshold=self._frame_threshold,
+                melodia_trick=self._melodia_trick,
                 minimum_frequency=instrument.lowest.frequency,
                 maximum_frequency=instrument.highest.frequency,
             )
