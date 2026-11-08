@@ -46,3 +46,8 @@ def test_rejects_out_of_range_midi(midi: int) -> None:
 def test_rejects_invalid_names(name: str) -> None:
     with pytest.raises(ValueError):
         Pitch.from_name(name)
+
+
+@pytest.mark.parametrize(("name", "hertz"), [("A4", 440.0), ("A3", 220.0), ("E2", 82.407)])
+def test_knows_its_frequency(name: str, hertz: float) -> None:
+    assert Pitch.from_name(name).frequency == pytest.approx(hertz, abs=1e-3)

@@ -7,6 +7,8 @@ NATURAL_OFFSETS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 ACCIDENTAL_OFFSETS = {"": 0, "#": 1, "B": -1}
 NAME_PATTERN = re.compile(r"([A-G])([#B]?)(-1|\d)")
 MIDI_RANGE = range(128)
+A4_MIDI = 69
+A4_HERTZ = 440.0
 
 
 @dataclass(frozen=True, order=True)
@@ -30,6 +32,10 @@ class Pitch:
     def name(self) -> str:
         octave, index = divmod(self.midi, 12)
         return f"{NOTE_NAMES[index]}{octave - 1}"
+
+    @property
+    def frequency(self) -> float:
+        return A4_HERTZ * 2 ** ((self.midi - A4_MIDI) / 12)
 
     def __str__(self) -> str:
         return self.name
