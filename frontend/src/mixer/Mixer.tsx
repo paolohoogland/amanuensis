@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type AudioHTMLAttributes } from 'react'
 import { anySoloed, createMix, isAudible, setVolume, toggleMute, toggleSolo } from './mix'
+import { stemLabel } from '../stems'
 import { formatTime } from './time'
 
 export type Track = {
@@ -84,7 +85,7 @@ export function Mixer({ tracks, background }: Props) {
       )}
       <ul>
         {tracks.map((track, index) => {
-          const label = track.name.replaceAll('_', ' ')
+          const label = stemLabel(track.name)
           return (
             <li key={track.name} aria-label={label}>
               <audio

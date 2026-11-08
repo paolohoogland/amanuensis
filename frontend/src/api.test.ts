@@ -48,4 +48,27 @@ describe('createHttpApi', () => {
       '/separations/abc/stems/guitar',
     )
   })
+
+  it('requests a transcription of a stem', async () => {
+    const fetcher = respondingWith({ stem: 'bass', status: 'queued', notes: [], error: null }, 202)
+
+    const result = await createHttpApi(fetcher).transcribe('abc', 'bass')
+
+    expect(fetcher).toHaveBeenCalledWith('/separations/abc/transcriptions/bass', { method: 'POST' })
+    expect(result.status).toBe('queued')
+  })
+
+  it('fetches a transcription', async () => {
+    const fetcher = respondingWith({ stem: 'bass', status: 'done', notes: [], error: null })
+
+    await createHttpApi(fetcher).getTranscription('abc', 'bass')
+
+    expect(fetcher).toHaveBeenCalledWith('/separations/abc/transcriptions/bass')
+  })
+
+  it('builds midi urls', () => {
+    expect(createHttpApi(respondingWith(null)).midiUrl('abc', 'guitar_1')).toBe(
+      '/separations/abc/transcriptions/guitar_1/midi',
+    )
+  })
 })

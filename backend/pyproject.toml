@@ -7,9 +7,11 @@ authors = [
 ]
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "basic-pitch>=0.4.0",
     "demucs>=4.1.0",
     "fastapi>=0.143.2",
     "numpy>=2.4.6",
+    "pretty-midi>=0.2.11.post0",
     "python-multipart>=0.0.32",
     "scipy>=1.17.1",
     "uvicorn>=0.54.0",
@@ -17,7 +19,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "basic-pitch>=0.4.0",
     "httpx>=0.28.1",
     "mypy>=1.13",
     "pytest>=8.3",
@@ -33,6 +34,7 @@ build-backend = "uv_build"
 testpaths = ["tests"]
 addopts = "-ra --strict-markers -m 'not slow'"
 markers = ["slow: loads ML models or hits the network"]
+filterwarnings = ["ignore::DeprecationWarning:audioread.*"]
 
 [tool.ruff]
 line-length = 100
@@ -45,6 +47,10 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
 strict = true
 mypy_path = "src"
 packages = ["amanuensis"]
+
+[[tool.mypy.overrides]]
+module = ["basic_pitch.*", "pretty_midi.*"]
+ignore_missing_imports = true
 
 [tool.uv]
 override-dependencies = ["resampy>=0.4.3"]

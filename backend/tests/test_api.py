@@ -7,28 +7,13 @@ from fastapi.testclient import TestClient
 from amanuensis.api import create_app
 from amanuensis.audio_io import read_wav
 from amanuensis.separation import SeparationService, Separator
-from tests.wav import write_tone
-
-
-class FakeSeparator:
-    def __init__(self, amplitudes: dict[str, float] | None = None) -> None:
-        self.amplitudes = amplitudes or {"drums": 0.3, "guitar": 0.3}
-        self.received: list[bytes] = []
-
-    def separate(self, source: Path, target: Path) -> list[str]:
-        self.received.append(source.read_bytes())
-        for name, amplitude in self.amplitudes.items():
-            write_tone(target / f"{name}.wav", amplitude, seconds=0.1)
-        return list(self.amplitudes)
-
-
-class FailingSeparator:
-    def separate(self, source: Path, target: Path) -> list[str]:
-        raise RuntimeError("model exploded")
+from amanuensis.transcription import TranscriptionService
+from tests.fakes import FailingSeparator, FakeSeparator, FakeTranscriber
 
 
 def client_for(separator: Separator, data_dir: Path) -> TestClient:
-    return TestClient(create_app(SeparationService(separator, data_dir)))
+    separations = SeparationService(separator, data_dir)
+    return TestClient(create_app(separations, TranscriptionService(FakeTranscriber(), separations)))
 
 
 @pytest.fixture

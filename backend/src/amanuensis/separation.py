@@ -80,6 +80,13 @@ class SeparationService:
             return None
         return self._stem_file(separation_id, stem)
 
+    def audio_path(self, separation_id: str, stem: str) -> Path | None:
+        separation = self.get(separation_id)
+        if separation is None or separation.status is not Status.DONE:
+            return None
+        path = self._stem_file(separation_id, stem)
+        return path if path.exists() else None
+
     def _mix_background(self, separation: Separation, hidden: list[str]) -> None:
         if not hidden:
             return
