@@ -36,8 +36,8 @@ class SongSeparator:
 
 
 NOTES = {
-    "bass": [Note(0.0, 0.5, E1, 0.8), Note(0.5, 1.0, E1, 0.4)],
-    "guitar": [Note(0.0, 1.0, A3, 0.6), Note(0.0, 1.0, E4, 0.6)],
+    Instrument.BASS: [Note(0.0, 0.5, E1, 0.8), Note(0.5, 1.0, E1, 0.4)],
+    Instrument.GUITAR: [Note(0.0, 1.0, A3, 0.6), Note(0.0, 1.0, E4, 0.6)],
 }
 
 
@@ -78,7 +78,7 @@ def test_transcribes_the_bass(song: tuple[TestClient, str], transcriber: FakeTra
         ],
         "error": None,
     }
-    assert transcriber.calls == [("bass", Instrument.BASS)]
+    assert transcriber.calls == [("input", Instrument.BASS)]
 
 
 def test_gives_each_guitar_its_own_notes_from_one_transcription(
@@ -91,7 +91,7 @@ def test_gives_each_guitar_its_own_notes_from_one_transcription(
 
     assert [note["name"] for note in first["notes"]] == ["A3"]
     assert [note["name"] for note in second["notes"]] == ["E4"]
-    assert transcriber.calls == [("guitar", Instrument.GUITAR)]
+    assert transcriber.calls == [("input", Instrument.GUITAR)]
 
 
 def test_transcribes_a_stem_only_once(

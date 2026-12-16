@@ -41,3 +41,18 @@ def test_has_no_audio_before_the_separation_is_done(tmp_path: Path) -> None:
     separation_id = service.submit("song.mp3", BytesIO(b"song")).id
 
     assert service.audio_path(separation_id, "guitar") is None
+
+
+def test_finds_the_original_song(tmp_path: Path) -> None:
+    service, separation_id = separated(tmp_path, {"guitar": 0.5})
+
+    path = service.source_path(separation_id)
+
+    assert path is not None
+    assert path.read_bytes() == b"song"
+
+
+def test_has_no_original_song_for_unknown_separations(tmp_path: Path) -> None:
+    service, _ = separated(tmp_path, {"guitar": 0.5})
+
+    assert service.source_path("nope") is None

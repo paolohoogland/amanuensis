@@ -18,7 +18,7 @@ INSTRUMENTS = {
 
 
 class Transcriber(Protocol):
-    def transcribe(self, audio: Path, instrument: Instrument) -> list[Note]: ...
+    def transcribe(self, song: Path, instrument: Instrument) -> list[Note]: ...
 
 
 @dataclass
@@ -66,8 +66,10 @@ class TranscriptionService:
         return self._transcriptions.get((separation_id, stem))
 
     def _transcribe(self, separation_id: str, stem: str) -> list[Note]:
-        audio = self._audio(separation_id, stem)
-        return self._transcriber.transcribe(audio, INSTRUMENTS[stem])
+        song = self._separations.source_path(separation_id)
+        if song is None:
+            raise FileNotFoundError(f"No song for separation {separation_id}")
+        return self._transcriber.transcribe(song, INSTRUMENTS[stem])
 
     def _transcribe_guitar_parts(self, separation_id: str) -> None:
         notes = self._transcribe(separation_id, GUITAR)
