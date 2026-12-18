@@ -18,6 +18,7 @@ INSTRUMENTS = {
     "acoustic_bass": Instrument.BASS,
     "electric_bass": Instrument.BASS,
 }
+BAND = [*INSTRUMENTS, "drums"]
 
 
 class MuscriptorTranscriber:
@@ -25,21 +26,21 @@ class MuscriptorTranscriber:
         self._device = device
         self._size = size
         self._lock = Lock()
-        self._songs: dict[Path, dict[Instrument, list[Note]]] = {}
+        self._heard: dict[Path, dict[Instrument, list[Note]]] = {}
 
     @cached_property
     def _model(self) -> TranscriptionModel:
         return TranscriptionModel.load_model(weights_path=self._size, device=str(self._device))
 
-    def transcribe(self, song: Path, instrument: Instrument) -> list[Note]:
+    def transcribe(self, audio: Path, instrument: Instrument, isolated: bool) -> list[Note]:
         with self._lock:
-            if song not in self._songs:
-                self._songs[song] = self._listen(song)
-            return list(self._songs[song][instrument])
+            if audio not in self._heard:
+                self._heard[audio] = self._listen(audio, BAND if isolated else None)
+            return list(self._heard[audio][instrument])
 
-    def _listen(self, song: Path) -> dict[Instrument, list[Note]]:
+    def _listen(self, audio: Path, expected: list[str] | None) -> dict[Instrument, list[Note]]:
         notes: dict[Instrument, list[Note]] = {instrument: [] for instrument in Instrument}
-        for event in self._model.transcribe(song):
+        for event in self._model.transcribe(audio, instruments=expected):
             if isinstance(event, NoteEndEvent) and event.start_event.instrument in INSTRUMENTS:
                 notes[INSTRUMENTS[event.start_event.instrument]].append(_note(event))
         return {instrument: sorted(played) for instrument, played in notes.items()}

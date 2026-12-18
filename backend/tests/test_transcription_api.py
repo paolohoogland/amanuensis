@@ -78,20 +78,21 @@ def test_transcribes_the_bass(song: tuple[TestClient, str], transcriber: FakeTra
         ],
         "error": None,
     }
-    assert transcriber.calls == [("input", Instrument.BASS)]
+    assert transcriber.calls == [("input", Instrument.BASS, False)]
 
 
-def test_gives_each_guitar_its_own_notes_from_one_transcription(
+def test_transcribes_each_guitar_from_its_own_stem(
     song: tuple[TestClient, str], transcriber: FakeTranscriber
 ) -> None:
     client, separation_id = song
 
-    first = transcribe(client, separation_id, "guitar_1")
-    second = transcribe(client, separation_id, "guitar_2")
+    transcribe(client, separation_id, "guitar_1")
+    transcribe(client, separation_id, "guitar_2")
 
-    assert [note["name"] for note in first["notes"]] == ["A3"]
-    assert [note["name"] for note in second["notes"]] == ["E4"]
-    assert transcriber.calls == [("input", Instrument.GUITAR)]
+    assert transcriber.calls == [
+        ("guitar_1", Instrument.GUITAR, True),
+        ("guitar_2", Instrument.GUITAR, True),
+    ]
 
 
 def test_transcribes_a_stem_only_once(
@@ -153,7 +154,7 @@ def test_downloads_the_notes_as_midi(song: tuple[TestClient, str]) -> None:
     assert response.headers["content-type"] == "audio/midi"
     assert "guitar_1.mid" in response.headers["content-disposition"]
     notes = pretty_midi.PrettyMIDI(BytesIO(response.content)).instruments[0].notes
-    assert [note.pitch for note in notes] == [A3.midi]
+    assert [note.pitch for note in notes] == [A3.midi, E4.midi]
 
 
 def test_no_midi_before_transcribing(song: tuple[TestClient, str]) -> None:
