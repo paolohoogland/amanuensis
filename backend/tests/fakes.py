@@ -23,15 +23,15 @@ class FailingSeparator:
 
 
 class FakeTranscriber:
-    def __init__(self, notes: dict[str, list[Note]] | None = None) -> None:
+    def __init__(self, notes: dict[Instrument, list[Note]] | None = None) -> None:
         self.notes = notes or {}
-        self.calls: list[tuple[str, Instrument]] = []
+        self.calls: list[tuple[str, Instrument, bool]] = []
 
-    def transcribe(self, audio: Path, instrument: Instrument) -> list[Note]:
-        self.calls.append((audio.stem, instrument))
-        return self.notes[audio.stem]
+    def transcribe(self, audio: Path, instrument: Instrument, isolated: bool) -> list[Note]:
+        self.calls.append((audio.stem, instrument, isolated))
+        return self.notes[instrument]
 
 
 class FailingTranscriber:
-    def transcribe(self, audio: Path, instrument: Instrument) -> list[Note]:
+    def transcribe(self, audio: Path, instrument: Instrument, isolated: bool) -> list[Note]:
         raise RuntimeError("no notes today")

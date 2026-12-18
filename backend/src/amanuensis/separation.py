@@ -58,7 +58,7 @@ class SeparationService:
     def run(self, separation_id: str) -> None:
         separation = self._separations[separation_id]
         separation.status = Status.RUNNING
-        source = next((self._root / separation_id).glob("input*"))
+        source = self._source_file(separation_id)
         stems_dir = self._stems_dir(separation_id)
         stems_dir.mkdir()
         try:
@@ -73,6 +73,9 @@ class SeparationService:
 
     def get(self, separation_id: str) -> Separation | None:
         return self._separations.get(separation_id)
+
+    def source_path(self, separation_id: str) -> Path | None:
+        return self._source_file(separation_id) if self.get(separation_id) else None
 
     def stem_path(self, separation_id: str, stem: str) -> Path | None:
         separation = self.get(separation_id)
@@ -93,6 +96,9 @@ class SeparationService:
         files = [self._stem_file(separation.id, stem) for stem in hidden]
         mix_wavs(files, self._stem_file(separation.id, BACKGROUND))
         separation.background = BACKGROUND
+
+    def _source_file(self, separation_id: str) -> Path:
+        return next((self._root / separation_id).glob("input*"))
 
     def _stems_dir(self, separation_id: str) -> Path:
         return self._root / separation_id / "stems"

@@ -4,6 +4,7 @@ import numpy as np
 
 from amanuensis.audio_io import read_wav, write_wav
 from amanuensis.guitar_split import GuitarSplitter, split_by_panning
+from amanuensis.panning import WINDOW
 
 RATE = 44100
 
@@ -36,11 +37,23 @@ def test_splits_two_panned_guitars_into_left_and_right() -> None:
     assert band_energy(right, 330) > 100 * band_energy(right, 220)
 
 
-def test_split_halves_add_up_to_the_original() -> None:
+def test_keeps_the_whole_sound_of_both_guitars() -> None:
     split = split_by_panning(TWO_GUITARS, RATE)
 
     assert split is not None
-    assert np.allclose(split[0] + split[1], TWO_GUITARS, atol=1e-3)
+    steady = slice(WINDOW, -WINDOW)
+    assert np.allclose((split[0] + split[1])[steady], TWO_GUITARS[steady], atol=1e-3)
+
+
+def test_a_guitar_playing_alone_does_not_leak_into_the_other() -> None:
+    alone = panned(tone(220), 1.0, 0.5)
+    together = alone + panned(tone(330), 0.4, 1.0)
+
+    split = split_by_panning(np.concatenate([alone, together]), RATE)
+
+    assert split is not None
+    first, second = (part[: RATE // 2] for part in split)
+    assert np.sum(first**2) > 10_000 * np.sum(second**2)
 
 
 def test_does_not_split_a_centered_guitar() -> None:

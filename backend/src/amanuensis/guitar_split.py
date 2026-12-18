@@ -6,16 +6,12 @@ from amanuensis.audio_io import read_wav, write_wav
 from amanuensis.panning import pan_clusters, stereo_spectrum
 from amanuensis.separation import Separator
 
-SHARPNESS = 8.0
 MIN_SPREAD = 0.4
 GUITAR = "guitar"
 
 
 def split_by_panning(
-    signal: np.ndarray,
-    rate: int,
-    sharpness: float = SHARPNESS,
-    min_spread: float = MIN_SPREAD,
+    signal: np.ndarray, rate: int, min_spread: float = MIN_SPREAD
 ) -> tuple[np.ndarray, np.ndarray] | None:
     if signal.shape[1] != 2:
         return None
@@ -27,8 +23,7 @@ def split_by_panning(
     low, high = pan_clusters(pan[loud], energy[loud])
     if high - low < min_spread:
         return None
-    mask = 1 / (1 + np.exp(sharpness * (pan - (low + high) / 2)))
-    return spectrum.rebuild(mask), spectrum.rebuild(1 - mask)
+    return spectrum.unmix(low, high)
 
 
 class GuitarSplitter:
