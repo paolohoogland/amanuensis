@@ -7,7 +7,7 @@ from muscriptor.events import ProgressEvent
 
 from amanuensis.adapters import muscriptor_transcriber as transcriber_module
 from amanuensis.adapters.demucs_separator import detect_devices
-from amanuensis.adapters.muscriptor_transcriber import AMPLITUDE, BAND, MuscriptorTranscriber
+from amanuensis.adapters.muscriptor_transcriber import AMPLITUDE, GUITARS, MuscriptorTranscriber
 from amanuensis.device import Device, resolve_device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
@@ -82,14 +82,46 @@ def test_listens_to_each_song(monkeypatch: pytest.MonkeyPatch) -> None:
     assert model.calls == [(Path("one.mp3"), None), (Path("two.mp3"), None)]
 
 
-def test_expects_only_band_instruments_in_an_isolated_stem(
-    monkeypatch: pytest.MonkeyPatch,
+def test_expects_only_guitars_in_an_isolated_stem(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     transcriber, model = transcriber_hearing(monkeypatch)
+    write_pluck(tmp_path / "guitar_2.wav")
 
-    transcriber.transcribe(Path("guitar_2.wav"), Instrument.GUITAR, isolated=True)
+    transcriber.transcribe(tmp_path / "guitar_2.wav", Instrument.GUITAR, isolated=True)
 
-    assert model.calls == [(Path("guitar_2.wav"), BAND)]
+    assert model.calls == [(tmp_path / "guitar_2.wav", GUITARS)]
+    assert GUITARS == ["acoustic_guitar", "clean_electric_guitar", "distorted_electric_guitar"]
+
+
+def test_ignores_notes_made_up_in_the_silence_of_an_isolated_stem(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    transcriber, _ = transcriber_hearing(
+        monkeypatch,
+        played(0, "clean_electric_guitar", 57, 0.1, 0.3),
+        played(1, "clean_electric_guitar", 57, 1.0, 1.5),
+        played(2, "clean_electric_guitar", 57, 3.0, 3.5),
+    )
+    write_pluck(tmp_path / "guitar_2.wav", seconds=2.0, lead_in=0.5)
+
+    notes = transcriber.transcribe(tmp_path / "guitar_2.wav", Instrument.GUITAR, isolated=True)
+
+    assert notes == [Note(1.0, 1.5, Pitch(57), AMPLITUDE)]
+
+
+def test_writes_a_note_heard_as_two_kinds_of_guitar_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    transcriber, _ = transcriber_hearing(
+        monkeypatch,
+        played(0, "clean_electric_guitar", 57, 1.0, 1.5),
+        played(1, "acoustic_guitar", 57, 1.0, 2.0),
+    )
+
+    notes = transcriber.transcribe(Path("song.mp3"), Instrument.GUITAR, isolated=False)
+
+    assert notes == [Note(1.0, 2.0, Pitch(57), AMPLITUDE)]
 
 
 def test_keeps_a_note_that_ends_as_it_starts(monkeypatch: pytest.MonkeyPatch) -> None:
