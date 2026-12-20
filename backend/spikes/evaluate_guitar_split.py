@@ -83,7 +83,7 @@ def main() -> None:
             variants = {
                 "pan mask (before)": (pan_mask(mix, rate), False),
                 "unmix": (unmixed, False),
-                "unmix + band hint (app)": (unmixed, True),
+                "unmix + guitar hint (app)": (unmixed, True),
             }
             for name, (parts, isolated) in variants.items():
                 results = []

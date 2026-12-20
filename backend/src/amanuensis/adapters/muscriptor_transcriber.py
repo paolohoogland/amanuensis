@@ -4,10 +4,12 @@ from threading import Lock
 
 from muscriptor import NoteEndEvent, TranscriptionModel
 
+from amanuensis.audio_io import read_wav
 from amanuensis.device import Device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
+from amanuensis.note_filters import audible_notes, merge_unisons
 
 AMPLITUDE = 0.8
 SHORTEST_NOTE = 0.01
@@ -18,7 +20,7 @@ INSTRUMENTS = {
     "acoustic_bass": Instrument.BASS,
     "electric_bass": Instrument.BASS,
 }
-BAND = [*INSTRUMENTS, "drums"]
+GUITARS = [name for name, kind in INSTRUMENTS.items() if kind is Instrument.GUITAR]
 
 
 class MuscriptorTranscriber:
@@ -35,15 +37,18 @@ class MuscriptorTranscriber:
     def transcribe(self, audio: Path, instrument: Instrument, isolated: bool) -> list[Note]:
         with self._lock:
             if audio not in self._heard:
-                self._heard[audio] = self._listen(audio, BAND if isolated else None)
+                self._heard[audio] = self._listen(audio, isolated)
             return list(self._heard[audio][instrument])
 
-    def _listen(self, audio: Path, expected: list[str] | None) -> dict[Instrument, list[Note]]:
+    def _listen(self, audio: Path, isolated: bool) -> dict[Instrument, list[Note]]:
         notes: dict[Instrument, list[Note]] = {instrument: [] for instrument in Instrument}
-        for event in self._model.transcribe(audio, instruments=expected):
+        for event in self._model.transcribe(audio, instruments=GUITARS if isolated else None):
             if isinstance(event, NoteEndEvent) and event.start_event.instrument in INSTRUMENTS:
                 notes[INSTRUMENTS[event.start_event.instrument]].append(_note(event))
-        return {instrument: sorted(played) for instrument, played in notes.items()}
+        if isolated:
+            rate, signal = read_wav(audio)
+            notes = {kind: audible_notes(played, signal, rate) for kind, played in notes.items()}
+        return {instrument: merge_unisons(played) for instrument, played in notes.items()}
 
 
 def _note(event: NoteEndEvent) -> Note:
