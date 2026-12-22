@@ -4,6 +4,7 @@ import type { Player } from '../mixer/player'
 import { followPlayer } from './followPlayer'
 
 const SETTINGS = {
+  display: { resources: { barSeparatorColor: '#000000', barNumberColor: '#e04040' } },
   notation: { elements: new Map([[NotationElement.EffectDynamics, false]]) },
   player: {
     playerMode: PlayerMode.EnabledExternalMedia,
