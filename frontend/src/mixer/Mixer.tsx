@@ -1,70 +1,79 @@
-import { useEffect, useRef, useState, type AudioHTMLAttributes } from 'react'
+import { useEffect, useState } from 'react'
 import { anySoloed, createMix, isAudible, setVolume, toggleMute, toggleSolo } from './mix'
 import { stemLabel } from '../stems'
+import type { LoadPlayer, Track } from './loadPlayer'
 import { formatTime } from './time'
-
-export type Track = {
-  name: string
-  url: string
-}
+import { usePlayer } from './usePlayer'
 
 type Props = {
+  loadPlayer: LoadPlayer
   tracks: Track[]
   background?: string
 }
 
-export function Mixer({ tracks, background }: Props) {
-  const elements = useRef(new Map<string, HTMLAudioElement>())
-  const backgroundElement = useRef<HTMLAudioElement>(null)
+const BACKGROUND = 'background'
+const POSITION_MS = 100
+
+export function Mixer({ loadPlayer, tracks, background }: Props) {
+  const { player, error } = usePlayer(
+    loadPlayer,
+    background ? [...tracks, { name: BACKGROUND, url: background }] : tracks,
+  )
   const [mix, setMix] = useState(() => createMix(tracks.map((track) => track.name)))
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
-  const [duration, setDuration] = useState(0)
+  const duration = player?.duration ?? 0
 
   useEffect(() => {
-    for (const [name, element] of elements.current) {
-      element.muted = !isAudible(mix, name)
-      element.volume = mix[name].volume
+    if (player === null) {
+      return
     }
-    if (backgroundElement.current) {
-      backgroundElement.current.muted = anySoloed(mix)
+    for (const [name, { volume }] of Object.entries(mix)) {
+      player.setVolume(name, isAudible(mix, name) ? volume : 0)
     }
-  }, [mix])
+    if (background) {
+      player.setVolume(BACKGROUND, anySoloed(mix) ? 0 : 1)
+    }
+  }, [player, mix, background])
 
-  const everyElement = () =>
-    [...elements.current.values(), backgroundElement.current].filter((element) => element !== null)
-
-  const clockEvents: AudioHTMLAttributes<HTMLAudioElement> = {
-    onLoadedMetadata: (event) => setDuration(event.currentTarget.duration),
-    onTimeUpdate: (event) => setPosition(event.currentTarget.currentTime),
-    onEnded: () => setPlaying(false),
-  }
+  useEffect(() => {
+    if (player === null || !playing) {
+      return
+    }
+    const timer = setInterval(() => {
+      setPosition(player.position())
+      if (player.position() >= player.duration) {
+        player.pause()
+        setPlaying(false)
+      }
+    }, POSITION_MS)
+    return () => clearInterval(timer)
+  }, [player, playing])
 
   function togglePlayback() {
     if (playing) {
-      everyElement().forEach((element) => element.pause())
+      player?.pause()
     } else {
-      everyElement().forEach((element) => element.play().catch(() => setPlaying(false)))
+      player?.play().catch(() => setPlaying(false))
     }
     setPlaying(!playing)
   }
 
   function seek(time: number) {
-    everyElement().forEach((element) => {
-      element.currentTime = time
-    })
+    void player?.seek(time)
     setPosition(time)
   }
 
   return (
     <section aria-label="Mixer">
       <div>
-        <button type="button" onClick={togglePlayback}>
+        <button type="button" disabled={player === null} onClick={togglePlayback}>
           {playing ? 'Pause' : 'Play'}
         </button>
         <input
           type="range"
           aria-label="Position"
+          disabled={player === null}
           min={0}
           max={duration}
           step={0.1}
@@ -75,33 +84,13 @@ export function Mixer({ tracks, background }: Props) {
           {formatTime(position)} / {formatTime(duration)}
         </span>
       </div>
-      {background && (
-        <audio
-          ref={backgroundElement}
-          aria-label="background audio"
-          src={background}
-          preload="auto"
-        />
-      )}
+      {player === null && error === null && <p role="status">Loading the stems</p>}
+      {error && <p role="alert">{error}</p>}
       <ul>
-        {tracks.map((track, index) => {
+        {tracks.map((track) => {
           const label = stemLabel(track.name)
           return (
             <li key={track.name} aria-label={label}>
-              <audio
-                ref={(element) => {
-                  if (element) {
-                    elements.current.set(track.name, element)
-                  }
-                  return () => {
-                    elements.current.delete(track.name)
-                  }
-                }}
-                aria-label={`${label} audio`}
-                src={track.url}
-                preload="auto"
-                {...(index === 0 ? clockEvents : {})}
-              />
               <span>{label}</span>
               <button
                 type="button"

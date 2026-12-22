@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { fakePlayer } from '../test/fakePlayer'
 import { Mixer } from './Mixer'
 
 const tracks = [
@@ -8,126 +10,165 @@ const tracks = [
   { name: 'guitar', url: '/stems/guitar' },
 ]
 
-function audio(name: string): HTMLAudioElement {
-  return screen.getByLabelText(`${name} audio`) as HTMLAudioElement
-}
+const button = (name: string) => screen.getByRole('button', { name })
 
-function loadSong(seconds: number) {
-  Object.defineProperty(audio('drums'), 'duration', { value: seconds })
-  fireEvent(audio('drums'), new Event('loadedmetadata'))
+async function renderMixer({ background }: { background?: string } = {}) {
+  const fake = fakePlayer(120)
+  render(<Mixer loadPlayer={fake.load} tracks={tracks} background={background} />)
+  await waitFor(() => expect(button('Play')).toBeEnabled())
+  return fake
 }
 
 describe('Mixer', () => {
-  beforeEach(() => {
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
-    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  it('loads every stem', async () => {
+    const { load } = await renderMixer()
+
+    expect(load).toHaveBeenCalledWith(tracks, expect.any(AbortSignal))
   })
 
-  afterEach(() => vi.restoreAllMocks())
+  it('cannot play until the stems are loaded', () => {
+    render(<Mixer loadPlayer={() => new Promise(() => {})} tracks={tracks} />)
 
-  it('loads one audio element per stem', () => {
-    render(<Mixer tracks={tracks} />)
-
-    expect(audio('drums')).toHaveAttribute('src', '/stems/drums')
-    expect(audio('guitar')).toHaveAttribute('src', '/stems/guitar')
+    expect(button('Play')).toBeDisabled()
+    expect(screen.getByLabelText('Position')).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the stems')
   })
 
-  it('plays and pauses every stem together', async () => {
-    const user = userEvent.setup()
-    render(<Mixer tracks={tracks} />)
+  it('says why the stems could not be loaded', async () => {
+    render(<Mixer loadPlayer={() => Promise.reject(new Error('drums: 404'))} tracks={tracks} />)
 
-    await user.click(screen.getByRole('button', { name: 'Play' }))
-    await user.click(screen.getByRole('button', { name: 'Pause' }))
-
-    const everyStem = expect.arrayContaining([audio('drums'), audio('guitar')])
-    expect(vi.mocked(HTMLMediaElement.prototype.play).mock.contexts).toEqual(everyStem)
-    expect(vi.mocked(HTMLMediaElement.prototype.pause).mock.contexts).toEqual(everyStem)
-    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('drums: 404')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('mutes a single stem', async () => {
-    const user = userEvent.setup()
-    render(<Mixer tracks={tracks} />)
+  it('plays and pauses', async () => {
+    const { player } = await renderMixer()
 
-    await user.click(screen.getByRole('button', { name: 'Mute guitar' }))
+    await userEvent.click(button('Play'))
+    expect(player.play).toHaveBeenCalledOnce()
 
-    expect(screen.getByRole('button', { name: 'Mute guitar' })).toHaveAttribute('aria-pressed', 'true')
-    expect(audio('guitar').muted).toBe(true)
-    expect(audio('drums').muted).toBe(false)
+    await userEvent.click(button('Pause'))
+    expect(player.pause).toHaveBeenCalledOnce()
+    expect(button('Play')).toBeInTheDocument()
   })
 
-  it('silences the other stems when one is soloed', async () => {
-    const user = userEvent.setup()
-    render(<Mixer tracks={tracks} />)
+  it('offers to play again when playing fails', async () => {
+    const { player } = await renderMixer()
+    player.play.mockRejectedValue(new Error('not allowed'))
 
-    await user.click(screen.getByRole('button', { name: 'Solo drums' }))
+    await userEvent.click(button('Play'))
 
-    expect(audio('drums').muted).toBe(false)
-    expect(audio('guitar').muted).toBe(true)
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeInTheDocument()
   })
 
-  it('changes the volume of a stem', () => {
-    render(<Mixer tracks={tracks} />)
+  it('shows the position while playing', async () => {
+    const { moveTo } = await renderMixer()
 
-    fireEvent.change(screen.getByLabelText('guitar volume'), { target: { value: '0.5' } })
+    await userEvent.click(button('Play'))
+    moveTo(65)
 
-    expect(audio('guitar').volume).toBe(0.5)
-    expect(audio('drums').volume).toBe(1)
+    expect(await screen.findByText('1:05 / 2:00')).toBeInTheDocument()
   })
 
-  it('seeks every stem to the same position', () => {
-    render(<Mixer tracks={tracks} />)
-    loadSong(120)
+  it('stops when the song ends', async () => {
+    const { player, moveTo } = await renderMixer()
+
+    await userEvent.click(button('Play'))
+    moveTo(120)
+
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(player.pause).toHaveBeenCalled()
+  })
+
+  it('jumps to another position', async () => {
+    const { player } = await renderMixer()
 
     fireEvent.change(screen.getByLabelText('Position'), { target: { value: '30' } })
 
-    expect(audio('drums').currentTime).toBe(30)
-    expect(audio('guitar').currentTime).toBe(30)
+    expect(player.seek).toHaveBeenCalledWith(30)
     expect(screen.getByText('0:30 / 2:00')).toBeInTheDocument()
   })
 
+  it('mutes a single stem', async () => {
+    const { volumes } = await renderMixer()
+
+    await userEvent.click(button('Mute guitar'))
+
+    expect(button('Mute guitar')).toHaveAttribute('aria-pressed', 'true')
+    expect(volumes).toEqual({ drums: 1, guitar: 0 })
+  })
+
+  it('silences the other stems when one is soloed', async () => {
+    const { volumes } = await renderMixer()
+
+    await userEvent.click(button('Solo drums'))
+
+    expect(volumes).toEqual({ drums: 1, guitar: 0 })
+  })
+
+  it('changes the volume of a stem', async () => {
+    const { volumes } = await renderMixer()
+
+    fireEvent.change(screen.getByLabelText('guitar volume'), { target: { value: '0.5' } })
+
+    expect(volumes).toEqual({ drums: 1, guitar: 0.5 })
+  })
+
   it('shows readable stem names', () => {
-    render(<Mixer tracks={[{ name: 'guitar_1', url: '/stems/guitar_1' }]} />)
+    render(
+      <Mixer
+        loadPlayer={fakePlayer().load}
+        tracks={[{ name: 'guitar_1', url: '/stems/guitar_1' }]}
+      />,
+    )
 
     expect(screen.getByText('guitar 1')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Mute guitar 1' })).toBeInTheDocument()
+    expect(button('Mute guitar 1')).toBeInTheDocument()
     expect(screen.getByLabelText('guitar 1 volume')).toBeInTheDocument()
   })
 
-  it('plays the background together with the stems', async () => {
-    const user = userEvent.setup()
-    render(<Mixer tracks={tracks} background="/stems/background" />)
+  it('plays the background with the stems, without controls', async () => {
+    const { load, volumes } = await renderMixer({ background: '/stems/background' })
 
-    await user.click(screen.getByRole('button', { name: 'Play' }))
-
-    expect(audio('background')).toHaveAttribute('src', '/stems/background')
-    expect(vi.mocked(HTMLMediaElement.prototype.play).mock.contexts).toContain(audio('background'))
-  })
-
-  it('has no channel controls for the background', () => {
-    render(<Mixer tracks={tracks} background="/stems/background" />)
-
+    expect(load.mock.calls[0][0]).toContainEqual({ name: 'background', url: '/stems/background' })
+    expect(volumes).toEqual({ drums: 1, guitar: 1, background: 1 })
     expect(screen.queryByRole('button', { name: 'Mute background' })).not.toBeInTheDocument()
   })
 
   it('silences the background only while a stem is soloed', async () => {
-    const user = userEvent.setup()
-    render(<Mixer tracks={tracks} background="/stems/background" />)
+    const { volumes } = await renderMixer({ background: '/stems/background' })
 
-    await user.click(screen.getByRole('button', { name: 'Solo drums' }))
-    expect(audio('background').muted).toBe(true)
+    await userEvent.click(button('Solo drums'))
+    expect(volumes.background).toBe(0)
 
-    await user.click(screen.getByRole('button', { name: 'Solo drums' }))
-    expect(audio('background').muted).toBe(false)
+    await userEvent.click(button('Solo drums'))
+    expect(volumes.background).toBe(1)
   })
 
-  it('stops when the song ends', async () => {
-    const user = userEvent.setup()
-    render(<Mixer tracks={tracks} />)
+  it('frees the audio when it goes away', async () => {
+    const { load, player } = fakePlayer()
+    const { unmount } = render(<Mixer loadPlayer={load} tracks={tracks} />)
+    await waitFor(() => expect(button('Play')).toBeEnabled())
 
-    await user.click(screen.getByRole('button', { name: 'Play' }))
-    fireEvent(audio('drums'), new Event('ended'))
+    unmount()
 
-    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(player.close).toHaveBeenCalledOnce()
+    expect(load.mock.calls[0][1].aborted).toBe(true)
+  })
+
+  it('keeps one player when React mounts it twice', async () => {
+    const players = [fakePlayer(), fakePlayer()]
+    let next = 0
+    const load = vi.fn(async () => players[next++].player)
+
+    render(
+      <StrictMode>
+        <Mixer loadPlayer={load} tracks={tracks} />
+      </StrictMode>,
+    )
+    await waitFor(() => expect(button('Play')).toBeEnabled())
+
+    expect(players[0].player.close).toHaveBeenCalledOnce()
+    expect(players[1].player.close).not.toHaveBeenCalled()
   })
 })

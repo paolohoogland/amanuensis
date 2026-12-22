@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import type { Separation, SeparationApi } from './api'
 import { fakeApi } from './test/fakeApi'
+import { fakePlayer } from './test/fakePlayer'
 
 function separation(overrides: Partial<Separation> = {}): Separation {
   return { id: 'abc', status: 'queued', stems: [], background: null, error: null, ...overrides }
@@ -16,9 +17,9 @@ function separatingApi(...updates: Separation[]): SeparationApi {
   })
 }
 
-async function uploadSong(api: SeparationApi) {
+async function uploadSong(api: SeparationApi, load = fakePlayer().load) {
   const user = userEvent.setup()
-  render(<App api={api} pollIntervalMs={0} />)
+  render(<App api={api} loadPlayer={load} pollIntervalMs={0} />)
   await user.upload(screen.getByLabelText('Song'), new File(['audio'], 'song.mp3', { type: 'audio/mpeg' }))
   await user.click(screen.getByRole('button', { name: 'Separate' }))
 }
@@ -27,7 +28,7 @@ describe('App', () => {
   beforeEach(() => window.history.replaceState(null, '', '/'))
 
   it('disables separation until a song is chosen', () => {
-    render(<App api={separatingApi()} pollIntervalMs={0} />)
+    render(<App api={separatingApi()} loadPlayer={fakePlayer().load} pollIntervalMs={0} />)
 
     expect(screen.getByRole('button', { name: 'Separate' })).toBeDisabled()
   })
@@ -54,27 +55,24 @@ describe('App', () => {
     expect(api.get).toHaveBeenCalledTimes(2)
   })
 
-  it('lets you listen to each stem', async () => {
-    await uploadSong(separatingApi(separation({ status: 'done', stems: ['drums', 'guitar'] })))
+  it('plays the stems with the background', async () => {
+    const { load } = fakePlayer()
 
-    expect(await screen.findByLabelText('guitar audio')).toHaveAttribute(
-      'src',
-      '/separations/abc/stems/guitar',
-    )
-    expect(screen.getByLabelText('drums audio')).toHaveAttribute(
-      'src',
-      '/separations/abc/stems/drums',
-    )
-  })
-
-  it('plays the background track with the stems', async () => {
     await uploadSong(
-      separatingApi(separation({ status: 'done', stems: ['drums'], background: 'background' })),
+      separatingApi(
+        separation({ status: 'done', stems: ['drums', 'guitar'], background: 'background' }),
+      ),
+      load,
     )
 
-    expect(await screen.findByLabelText('background audio')).toHaveAttribute(
-      'src',
-      '/separations/abc/stems/background',
+    await waitFor(() =>
+      expect(load).toHaveBeenCalledWith(
+        ['drums', 'guitar', 'background'].map((name) => ({
+          name,
+          url: `/separations/abc/stems/${name}`,
+        })),
+        expect.any(AbortSignal),
+      ),
     )
   })
 
@@ -101,7 +99,7 @@ describe('App', () => {
     window.history.replaceState(null, '', '/?separation=xyz')
     const api = separatingApi(separation({ id: 'xyz', status: 'done', stems: ['bass'] }))
 
-    render(<App api={api} pollIntervalMs={0} />)
+    render(<App api={api} loadPlayer={fakePlayer().load} pollIntervalMs={0} />)
 
     expect(await screen.findByRole('listitem', { name: 'bass' })).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('xyz')
