@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>mixer sync spike</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; color-scheme: light dark; }
+      #report { font-family: monospace; white-space: pre; }
+    </style>
+  </head>
+  <body>
+    <nav id="players"></nav>
+    <p>
+      <button id="play" disabled>Play</button>
+      <button id="pause" disabled>Pause</button>
+      <button id="jump" disabled>Jump to the middle</button>
+    </p>
+    <p id="report">loading</p>
+    <script type="module" src="./mixer.ts"></script>
+  </body>
+</html>
