@@ -2,10 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Separation } from './api'
+import type { Separation, Status, StemTab, Tab } from './api'
 import { Song } from './Song'
 import { fakeApi } from './test/fakeApi'
 import { fakePlayer } from './test/fakePlayer'
+
+vi.mock('./tab/AlphaTab', () => ({
+  AlphaTab: ({ tex }: { tex: string }) => <pre aria-label="drawn tab">{tex}</pre>,
+}))
 
 const separation: Separation = {
   id: 'abc',
@@ -19,8 +23,31 @@ const button = (name: string) => screen.getByRole('button', { name })
 const mixer = () => screen.queryByRole('region', { name: 'Mixer' })
 const loaded = () => waitFor(() => expect(button('Play')).toBeEnabled())
 
-async function renderSong(changes: Partial<Separation> = {}) {
-  const api = fakeApi()
+function written(stem: string): Tab {
+  return { tuning: 'standard', strings: [stem], bars: [], unplayable: [] }
+}
+
+function songApi(statuses: Record<string, Status>) {
+  const tabOf = (stem: string): StemTab => ({
+    stem,
+    status: statuses[stem],
+    error: null,
+    tab: statuses[stem] === 'done' ? written(stem) : null,
+  })
+  return fakeApi({
+    getTab: vi.fn(async (_, stem) => tabOf(stem)),
+    askTab: vi.fn(async (_, stem) => {
+      statuses[stem] = 'queued'
+      return tabOf(stem)
+    }),
+  })
+}
+
+async function renderSong(
+  changes: Partial<Separation> = {},
+  statuses: Record<string, Status> = { guitar_1: 'done', guitar_2: 'idle', bass: 'idle' },
+) {
+  const api = songApi(statuses)
   const fake = fakePlayer()
   const { unmount } = render(
     <Song
@@ -82,41 +109,94 @@ describe('Song', () => {
   })
 
   describe('tab', () => {
-    it('opens on the first guitar, without a click', async () => {
-      const { api } = await renderSong()
+    const drawn = () => screen.getByLabelText('drawn tab')
+    const names = () =>
+      [...screen.getByRole('group', { name: 'Tab of' }).querySelectorAll('button')].map(
+        (choice) => choice.textContent,
+      )
 
-      expect(await screen.findByText('guitar 1 tab: queued')).toBeInTheDocument()
-      expect(button('guitar 1')).toHaveAttribute('aria-pressed', 'true')
-      expect(api.getTab).toHaveBeenCalledWith('abc', 'guitar_1')
+    const question = () => screen.queryByRole('group', { name: 'Which tab first?' })
+    const unasked = (): Record<string, Status> => ({
+      guitar_1: 'idle',
+      guitar_2: 'idle',
+      bass: 'idle',
     })
 
-    it('offers every stem that has a tab, guitars first', async () => {
-      await renderSong()
+    it('asks which tab to write first, with every stem that can have one', async () => {
+      const { api } = await renderSong({}, unasked())
 
-      const choices = screen.getByRole('group', { name: 'Tab of' }).querySelectorAll('button')
-      expect([...choices].map((choice) => choice.textContent)).toEqual([
+      const group = await screen.findByRole('group', { name: 'Which tab first?' })
+      expect([...group.querySelectorAll('button')].map((choice) => choice.textContent)).toEqual([
         'guitar 1',
         'guitar 2',
         'bass',
       ])
+      expect(screen.queryByRole('group', { name: 'Tab of' })).not.toBeInTheDocument()
+      expect(api.askTab).not.toHaveBeenCalled()
     })
 
-    it('switches to the tab of another stem', async () => {
-      await renderSong()
-      await screen.findByText('guitar 1 tab: queued')
+    it('writes the first tab that is chosen', async () => {
+      const { api } = await renderSong({}, unasked())
 
-      await userEvent.click(button('bass'))
+      await userEvent.click(await screen.findByRole('button', { name: 'guitar 2' }))
 
-      expect(await screen.findByText('bass tab: queued')).toBeInTheDocument()
-      expect(screen.queryByText('guitar 1 tab: queued')).not.toBeInTheDocument()
+      expect(await screen.findByText('guitar 2 tab: queued')).toBeInTheDocument()
+      expect(api.askTab).toHaveBeenCalledExactlyOnceWith('abc', 'guitar_2')
+      expect(question()).not.toBeInTheDocument()
+      expect(names()).toEqual(['Write guitar 1', 'guitar 2: queued', 'Write bass'])
+    })
+
+    it('opens on the tab that was already asked for', async () => {
+      await renderSong({}, { ...unasked(), bass: 'done' })
+
+      expect(await screen.findByLabelText('drawn tab')).toHaveTextContent('bass')
       expect(button('bass')).toHaveAttribute('aria-pressed', 'true')
+      expect(question()).not.toBeInTheDocument()
+    })
+
+    it('keeps showing the same tab when one before it is asked for', async () => {
+      await renderSong({}, { ...unasked(), bass: 'done' })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Write guitar 1' }))
+
+      expect(await screen.findByRole('button', { name: 'guitar 1: queued' })).toBeInTheDocument()
+      expect(drawn()).toHaveTextContent('bass')
+    })
+
+    it('writes another tab while the current one stays', async () => {
+      const statuses: Record<string, Status> = { guitar_1: 'done', guitar_2: 'idle', bass: 'idle' }
+      const { api } = await renderSong({}, statuses)
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Write bass' }))
+
+      expect(await screen.findByRole('button', { name: 'bass: queued' })).toBeDisabled()
+      expect(api.askTab).toHaveBeenCalledExactlyOnceWith('abc', 'bass')
+      expect(drawn()).toHaveTextContent('guitar_1')
+
+      statuses.bass = 'done'
+      await userEvent.click(await screen.findByRole('button', { name: 'bass' }))
+      expect(drawn()).toHaveTextContent('bass')
       expect(button('guitar 1')).toHaveAttribute('aria-pressed', 'false')
+
+      await userEvent.click(button('guitar 1'))
+      expect(drawn()).toHaveTextContent('guitar_1')
+      expect(api.askTab).toHaveBeenCalledOnce()
+    })
+
+    it('shows why a tab failed', async () => {
+      await renderSong({}, { guitar_1: 'done', guitar_2: 'idle', bass: 'failed' })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'bass: failed' }))
+
+      expect(button('bass: failed')).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.queryByLabelText('drawn tab')).not.toBeInTheDocument()
     })
 
     it('says so when no stem has a tab', async () => {
       await renderSong({ stems: ['drums', 'vocals'] })
 
       expect(screen.getByText('This song has no guitar or bass')).toBeInTheDocument()
+      expect(screen.queryByRole('group', { name: 'Which tab first?' })).not.toBeInTheDocument()
       expect(screen.queryByRole('group', { name: 'Tab of' })).not.toBeInTheDocument()
     })
   })

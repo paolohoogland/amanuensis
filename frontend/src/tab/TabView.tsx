@@ -1,34 +1,28 @@
-import { isFinished, type SeparationApi, type Tab } from '../api'
+import { isBusy, type StemTab, type Tab } from '../api'
 import type { Player } from '../mixer/player'
 import { formatTime } from '../mixer/time'
 import { stemLabel } from '../stems'
 import { AlphaTab } from './AlphaTab'
 import { toAlphaTex } from './alphaTex'
-import { useTab } from './useTab'
 
 type Props = {
-  api: SeparationApi
-  separationId: string
-  stem: string
+  stemTab: StemTab
   player: Player | null
-  pollIntervalMs: number
 }
 
-export function TabView({ api, separationId, stem, player, pollIntervalMs }: Props) {
-  const { stemTab, error } = useTab(api, separationId, stem, pollIntervalMs)
-
+export function TabView({ stemTab: { stem, status, error, tab }, player }: Props) {
   return (
     <>
-      {stemTab && !isFinished(stemTab.status) && (
+      {isBusy(status) && (
         <p role="status">
-          {stemLabel(stem)} tab: {stemTab.status}
+          {stemLabel(stem)} tab: {status}
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {stemTab?.tab && (
+      {tab && (
         <>
-          <Unplayable notes={stemTab.tab.unplayable} />
-          <AlphaTab tex={toAlphaTex(stemTab.tab)} player={player} />
+          <Unplayable notes={tab.unplayable} />
+          <AlphaTab tex={toAlphaTex(tab)} player={player} />
         </>
       )}
     </>

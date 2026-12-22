@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { isFinished, type SeparationApi } from './api'
+import { useRef, useState, type FormEvent } from 'react'
+import { isBusy, type SeparationApi } from './api'
 import type { LoadPlayer } from './mixer/loadPlayer'
 import { Song } from './Song'
 import { useSeparation } from './useSeparation'
@@ -12,13 +12,16 @@ type Props = {
 
 export default function App({ api, loadPlayer, pollIntervalMs = 1000 }: Props) {
   const [file, setFile] = useState<File | null>(null)
+  const form = useRef<HTMLFormElement>(null)
   const { separation, error, upload } = useSeparation(api, pollIntervalMs)
-  const busy = separation !== null && !isFinished(separation.status)
+  const busy = separation !== null && isBusy(separation.status)
 
   function submit(event: FormEvent) {
     event.preventDefault()
     if (file) {
       upload(file)
+      setFile(null)
+      form.current?.reset()
     }
   }
 
@@ -26,7 +29,7 @@ export default function App({ api, loadPlayer, pollIntervalMs = 1000 }: Props) {
     <>
       <header>
         <h1>Amanuensis</h1>
-        <form onSubmit={submit}>
+        <form ref={form} onSubmit={submit}>
           <label>
             Song{' '}
             <input

@@ -58,4 +58,14 @@ describe('createHttpApi', () => {
     expect(fetcher).toHaveBeenCalledWith('/separations/abc/tabs/guitar_1')
     expect(result).toEqual(queued)
   })
+
+  it('asks for the tab of a stem to be written', async () => {
+    const queued = { stem: 'bass', status: 'queued', error: null, tab: null }
+    const fetcher = respondingWith(queued, 202)
+
+    const result = await createHttpApi(fetcher).askTab('abc', 'bass')
+
+    expect(fetcher).toHaveBeenCalledWith('/separations/abc/tabs/bass', { method: 'POST' })
+    expect(result).toEqual(queued)
+  })
 })

@@ -4,10 +4,9 @@ from typing import Protocol
 
 from amanuensis.bar_grid import BarGrid, bar_grid
 from amanuensis.domain.beat_scores import BeatScores
-from amanuensis.domain.instrument import Instrument
 from amanuensis.score import Score, write_score
 from amanuensis.separation import SeparationService, Status
-from amanuensis.transcription import INSTRUMENTS, TranscriptionService
+from amanuensis.transcription import TranscriptionService
 from amanuensis.tuning_choice import TUNINGS, TuningName, likely_tuning
 
 
@@ -44,17 +43,19 @@ class TabService:
 
     def run(self, separation_id: str) -> None:
         source = self._separations.source_path(separation_id)
-        stems = self._stems(separation_id)
-        if source is None or not stems:
+        if source is None or not self._stems(separation_id):
             return
         try:
             self._grids[separation_id] = bar_grid(self._beat_tracker.track(source))
         except Exception as error:
             self._errors[separation_id] = str(error)
-            return
-        for stem in stems:
-            self._transcriptions.submit(separation_id, stem)
-            self._transcriptions.run(separation_id, stem)
+
+    def ask(self, separation_id: str, stem: str) -> TabState | None:
+        self._transcriptions.submit(separation_id, stem)
+        return self.get(separation_id, stem)
+
+    def write(self, separation_id: str, stem: str) -> None:
+        self._transcriptions.run(separation_id, stem)
 
     def get(
         self, separation_id: str, stem: str, tuning: TuningName | None = None
@@ -65,7 +66,9 @@ class TabService:
             return TabState(stem, Status.FAILED, self._errors[separation_id])
         grid = self._grids.get(separation_id)
         transcription = self._transcriptions.get(separation_id, stem)
-        if grid is None or transcription is None:
+        if transcription is None:
+            return TabState(stem, Status.IDLE)
+        if grid is None:
             return TabState(stem, Status.QUEUED)
         if transcription.status is not Status.DONE:
             return TabState(stem, transcription.status, transcription.error)
@@ -76,7 +79,4 @@ class TabService:
     def _stems(self, separation_id: str) -> list[str]:
         separation = self._separations.get(separation_id)
         stems = separation.stems if separation else []
-        return sorted(
-            (stem for stem in stems if self._transcriptions.can_transcribe(stem)),
-            key=lambda stem: INSTRUMENTS[stem] is Instrument.BASS,
-        )
+        return [stem for stem in stems if self._transcriptions.can_transcribe(stem)]

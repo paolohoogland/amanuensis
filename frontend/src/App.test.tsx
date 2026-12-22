@@ -7,7 +7,14 @@ import { fakeApi } from './test/fakeApi'
 import { fakePlayer } from './test/fakePlayer'
 
 function separation(overrides: Partial<Separation> = {}): Separation {
-  return { id: 'abc', status: 'queued', stems: [], background: null, error: null, ...overrides }
+  return {
+    id: 'abc',
+    status: 'queued',
+    stems: [],
+    background: null,
+    error: null,
+    ...overrides,
+  }
 }
 
 function separatingApi(...updates: Separation[]): SeparationApi {
@@ -17,28 +24,40 @@ function separatingApi(...updates: Separation[]): SeparationApi {
   })
 }
 
+const song = new File(['audio'], 'song.mp3', { type: 'audio/mpeg' })
+
 async function uploadSong(api: SeparationApi, load = fakePlayer().load) {
   const user = userEvent.setup()
   render(<App api={api} loadPlayer={load} pollIntervalMs={0} />)
-  await user.upload(screen.getByLabelText('Song'), new File(['audio'], 'song.mp3', { type: 'audio/mpeg' }))
+  await user.upload(screen.getByLabelText('Song'), song)
   await user.click(screen.getByRole('button', { name: 'Separate' }))
 }
 
 describe('App', () => {
   beforeEach(() => window.history.replaceState(null, '', '/'))
 
-  it('disables separation until a song is chosen', () => {
-    render(<App api={separatingApi()} loadPlayer={fakePlayer().load} pollIntervalMs={0} />)
+  it('separates the chosen song, once', async () => {
+    const api = separatingApi(separation({ status: 'done', stems: ['drums'] }))
+    render(<App api={api} loadPlayer={fakePlayer().load} pollIntervalMs={0} />)
+    const button = screen.getByRole('button', { name: 'Separate' })
+    expect(button).toBeDisabled()
 
-    expect(screen.getByRole('button', { name: 'Separate' })).toBeDisabled()
+    await userEvent.upload(screen.getByLabelText('Song'), song)
+    await userEvent.click(button)
+
+    await screen.findByRole('button', { name: 'Mixer' })
+    expect(button).toBeDisabled()
+    expect(api.upload).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name: 'song.mp3' }),
+    )
   })
 
-  it('uploads the chosen song', async () => {
-    const api = separatingApi(separation({ status: 'done', stems: ['drums'] }))
+  it('does not take another song while one is being separated', async () => {
+    await uploadSong(separatingApi())
 
-    await uploadSong(api)
+    await userEvent.upload(screen.getByLabelText('Song'), song)
 
-    expect(api.upload).toHaveBeenCalledWith(expect.objectContaining({ name: 'song.mp3' }))
+    expect(screen.getByRole('button', { name: 'Separate' })).toBeDisabled()
   })
 
   it('says how far the separation is', async () => {

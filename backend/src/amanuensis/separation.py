@@ -17,6 +17,7 @@ class Separator(Protocol):
 
 
 class Status(StrEnum):
+    IDLE = "idle"
     QUEUED = "queued"
     RUNNING = "running"
     DONE = "done"
