@@ -1,7 +1,7 @@
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
 from amanuensis.domain.tuning import DROP_D, STANDARD, Position
-from amanuensis.fingering import Tab, finger
+from amanuensis.fingering import Tab, finger, finger_strums
 
 
 def phrase(*names: str, step: float = 0.25) -> list[Note]:
@@ -86,3 +86,19 @@ def test_keeps_what_it_can_of_an_impossible_chord() -> None:
 
 def test_fingers_nothing_when_there_is_nothing_to_play() -> None:
     assert finger([], STANDARD) == Tab([], [])
+
+
+def test_fingers_strums_that_are_already_grouped() -> None:
+    late = Note(0.1, 1.0, Pitch.from_name("B2"), 0.8)
+
+    tab = finger_strums([[*chord("E2"), late], chord("E4", start=0.5)], STANDARD)
+
+    assert [len(played) for played in tab.chords] == [2, 1]
+
+
+def test_a_strum_with_more_notes_than_strings_keeps_what_fits() -> None:
+    crowd = chord("E2", "A2", "D3", "G3", "B3", "E4", "G4", "A4")
+
+    tab = finger(crowd, STANDARD)
+
+    assert (len(tab.notes), len(tab.unplayable)) == (6, 2)
