@@ -44,3 +44,11 @@ section[aria-label='Transcriptions'] li {
   align-items: center;
   padding-block: 0.25rem;
 }
+
+.tab-sheet {
+  max-height: 70vh;
+  overflow-y: auto;
+  background: white;
+  color: black;
+  color-scheme: light;
+}
