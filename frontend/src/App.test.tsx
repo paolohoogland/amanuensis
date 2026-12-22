@@ -82,12 +82,6 @@ describe('App', () => {
     expect(await screen.findByText('guitar 1 tab: queued')).toBeInTheDocument()
   })
 
-  it('offers transcriptions once the separation is done', async () => {
-    await uploadSong(separatingApi(separation({ status: 'done', stems: ['drums', 'guitar_1'] })))
-
-    expect(await screen.findByRole('button', { name: 'Transcribe guitar 1' })).toBeInTheDocument()
-  })
-
   it('remembers the separation in the url', async () => {
     await uploadSong(separatingApi(separation({ status: 'done', stems: ['drums'] })))
 

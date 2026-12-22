@@ -3,7 +3,6 @@ import { isFinished, type SeparationApi } from './api'
 import type { LoadPlayer } from './mixer/loadPlayer'
 import { Mixer } from './mixer/Mixer'
 import { Tabs } from './tab/Tabs'
-import { Transcriptions } from './transcription/Transcriptions'
 import { useSeparation } from './useSeparation'
 
 type Props = {
@@ -55,12 +54,6 @@ export default function App({ api, loadPlayer, pollIntervalMs = 1000 }: Props) {
             }
           />
           <Tabs
-            api={api}
-            separationId={separation.id}
-            stems={separation.stems}
-            pollIntervalMs={pollIntervalMs}
-          />
-          <Transcriptions
             api={api}
             separationId={separation.id}
             stems={separation.stems}

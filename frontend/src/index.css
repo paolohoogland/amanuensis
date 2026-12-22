@@ -32,19 +32,6 @@ input[aria-label='Position'] {
   vertical-align: middle;
 }
 
-section[aria-label='Transcriptions'] ul {
-  list-style: none;
-  padding: 0;
-}
-
-section[aria-label='Transcriptions'] li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-  padding-block: 0.25rem;
-}
-
 section[aria-label='Tab'] [role='group'] {
   display: flex;
   gap: 0.5rem;

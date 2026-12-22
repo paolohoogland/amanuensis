@@ -1,17 +1,9 @@
-const TRANSCRIBABLE = new Set(['bass', 'guitar', 'guitar_1', 'guitar_2'])
+const WITH_TAB = ['guitar', 'guitar_1', 'guitar_2', 'bass']
 
 export function stemLabel(stem: string): string {
   return stem.replaceAll('_', ' ')
 }
 
-export function isTranscribable(stem: string): boolean {
-  return TRANSCRIBABLE.has(stem)
-}
-
 export function tabStems(stems: string[]): string[] {
-  const transcribable = stems.filter(isTranscribable)
-  return [
-    ...transcribable.filter((stem) => stem !== 'bass'),
-    ...transcribable.filter((stem) => stem === 'bass'),
-  ]
+  return WITH_TAB.filter((stem) => stems.includes(stem))
 }
