@@ -6,6 +6,7 @@ export type Player = {
   pause(): void
   seek(time: number): Promise<void>
   position(): number
+  playing(): boolean
   setVolume(track: string, volume: number): void
   close(): void
 }
@@ -102,6 +103,7 @@ export function createPlayer(
   return {
     duration,
     position,
+    playing: () => run !== null,
     pause,
     async play() {
       if (run !== null) {

@@ -116,6 +116,17 @@ describe('createPlayer', () => {
     expect(player.position()).toBeCloseTo(3, 0)
   })
 
+  it('knows whether it is playing', async () => {
+    const { player } = setup()
+    expect(player.playing()).toBe(false)
+
+    await player.play()
+    expect(player.playing()).toBe(true)
+
+    player.pause()
+    expect(player.playing()).toBe(false)
+  })
+
   it('pauses and goes on from the same place', async () => {
     const { context, player, advance } = setup(60, ['drums'])
     await player.play()
