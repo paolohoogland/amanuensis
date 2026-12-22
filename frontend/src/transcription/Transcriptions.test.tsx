@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { SeparationApi, Transcription } from '../api'
+import { fakeApi } from '../test/fakeApi'
 import { Transcriptions } from './Transcriptions'
 
 function transcription(overrides: Partial<Transcription> = {}): Transcription {
@@ -10,17 +11,13 @@ function transcription(overrides: Partial<Transcription> = {}): Transcription {
 
 const note = { start: 0, end: 1, pitch: 40, name: 'E2', amplitude: 0.5 }
 
-function fakeApi(...updates: Transcription[]): SeparationApi {
-  return {
-    upload: vi.fn(),
-    get: vi.fn(),
-    stemUrl: (id, stem) => `/separations/${id}/stems/${stem}`,
+function transcribingApi(...updates: Transcription[]): SeparationApi {
+  return fakeApi({
     transcribe: vi.fn().mockResolvedValue(transcription()),
     getTranscription: vi
       .fn()
       .mockImplementation(() => Promise.resolve(updates.shift() ?? transcription())),
-    midiUrl: (id, stem) => `/separations/${id}/transcriptions/${stem}/midi`,
-  }
+  })
 }
 
 function renderPanel(api: SeparationApi, stems = ['drums', 'guitar_1', 'bass']) {
@@ -29,7 +26,7 @@ function renderPanel(api: SeparationApi, stems = ['drums', 'guitar_1', 'bass']) 
 
 describe('Transcriptions', () => {
   it('offers to transcribe only stems with notes', () => {
-    renderPanel(fakeApi())
+    renderPanel(transcribingApi())
 
     expect(screen.getByRole('button', { name: 'Transcribe guitar 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Transcribe bass' })).toBeInTheDocument()
@@ -37,13 +34,13 @@ describe('Transcriptions', () => {
   })
 
   it('shows nothing when no stem can be transcribed', () => {
-    renderPanel(fakeApi(), ['drums', 'vocals'])
+    renderPanel(transcribingApi(), ['drums', 'vocals'])
 
     expect(screen.queryByRole('region', { name: 'Transcriptions' })).not.toBeInTheDocument()
   })
 
   it('transcribes a stem and offers its midi once done', async () => {
-    const api = fakeApi(
+    const api = transcribingApi(
       transcription({ status: 'running' }),
       transcription({ status: 'done', notes: [note, note] }),
     )
@@ -59,7 +56,7 @@ describe('Transcriptions', () => {
   })
 
   it('shows why a transcription failed', async () => {
-    renderPanel(fakeApi(transcription({ status: 'failed', error: 'no notes today' })))
+    renderPanel(transcribingApi(transcription({ status: 'failed', error: 'no notes today' })))
 
     await userEvent.click(screen.getByRole('button', { name: 'Transcribe bass' }))
 
@@ -67,7 +64,7 @@ describe('Transcriptions', () => {
   })
 
   it('shows an error when the request fails', async () => {
-    const api = fakeApi()
+    const api = transcribingApi()
     vi.mocked(api.transcribe).mockRejectedValue(new Error('Request failed: 404'))
     renderPanel(api)
 

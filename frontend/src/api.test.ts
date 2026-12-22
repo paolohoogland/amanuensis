@@ -71,4 +71,14 @@ describe('createHttpApi', () => {
       '/separations/abc/transcriptions/guitar_1/midi',
     )
   })
+
+  it('fetches the tab of a stem', async () => {
+    const queued = { stem: 'guitar_1', status: 'queued', error: null, tab: null }
+    const fetcher = respondingWith(queued)
+
+    const result = await createHttpApi(fetcher).getTab('abc', 'guitar_1')
+
+    expect(fetcher).toHaveBeenCalledWith('/separations/abc/tabs/guitar_1')
+    expect(result).toEqual(queued)
+  })
 })
