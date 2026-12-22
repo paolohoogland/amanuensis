@@ -21,3 +21,5 @@ data/
 *.flac
 
 docs/spikes/
+frontend/public/font/
+frontend/public/soundfont/
