@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { isBusy, type SeparationApi } from './api'
 import type { LoadPlayer } from './mixer/loadPlayer'
 import { Song } from './Song'
+import { toggleTheme } from './theme'
 import { useSeparation } from './useSeparation'
 
 type Props = {
@@ -46,6 +47,9 @@ export default function App({ api, loadPlayer, pollIntervalMs = 1000 }: Props) {
           <p role="status">Status: {separation.status}</p>
         )}
         {(error ?? separation?.error) && <p role="alert">{error ?? separation?.error}</p>}
+        <button type="button" className="theme" onClick={toggleTheme}>
+          Light / dark
+        </button>
       </header>
       {separation?.status === 'done' && (
         <Song
