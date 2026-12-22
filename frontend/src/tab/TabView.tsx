@@ -39,7 +39,7 @@ function Unplayable({ notes }: { notes: Tab['unplayable'] }) {
   }
   return (
     <details>
-      <summary>Notes that do not fit on the neck: {notes.length}</summary>
+      <summary>Notes left out because they cannot be played: {notes.length}</summary>
       <ul>
         {notes.map(({ start, name }) => (
           <li key={`${start} ${name}`}>

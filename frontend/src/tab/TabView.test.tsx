@@ -48,7 +48,7 @@ describe('TabView', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('lists the notes that do not fit on the neck', async () => {
+  it('lists the notes left out of the tab', async () => {
     renderView({
       tab: {
         ...tab,
@@ -59,15 +59,15 @@ describe('TabView', () => {
       },
     })
 
-    expect(await screen.findByText('Notes that do not fit on the neck: 2')).toBeInTheDocument()
+    expect(await screen.findByText('Notes left out because they cannot be played: 2')).toBeInTheDocument()
     expect(screen.getByText('C1 at 0:12')).toBeInTheDocument()
     expect(screen.getByText('B0 at 1:05')).toBeInTheDocument()
   })
 
-  it('does not mention unplayable notes when every note fits', async () => {
+  it('does not mention left out notes when there are none', async () => {
     renderView({ tab })
 
     await screen.findByLabelText('drawn tab')
-    expect(screen.queryByText(/do not fit/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/left out/)).not.toBeInTheDocument()
   })
 })
