@@ -1,0 +1,79 @@
+from pydantic import BaseModel
+
+from amanuensis.score import Bar, Event
+from amanuensis.separation import Status
+from amanuensis.tabs import TabState, WrittenTab
+from amanuensis.tuning_choice import TuningName
+
+
+class PositionBody(BaseModel):
+    string: int
+    fret: int
+
+
+class EventBody(BaseModel):
+    slots: int
+    tied: bool
+    notes: list[PositionBody]
+
+    @classmethod
+    def of(cls, event: Event) -> "EventBody":
+        positions = [played.position for played in event.notes]
+        return cls(
+            slots=event.slots,
+            tied=event.tied,
+            notes=[PositionBody(string=place.string, fret=place.fret) for place in positions],
+        )
+
+
+class BarBody(BaseModel):
+    start: float
+    events: list[EventBody]
+
+    @classmethod
+    def of(cls, bar: Bar) -> "BarBody":
+        return cls(start=bar.start, events=[EventBody.of(event) for event in bar.events])
+
+
+class UnplayableBody(BaseModel):
+    start: float
+    name: str
+
+
+class ScoreBody(BaseModel):
+    tempo: float
+    beats_per_bar: int
+    tuning: TuningName
+    strings: list[str]
+    bars: list[BarBody]
+    unplayable: list[UnplayableBody]
+
+    @classmethod
+    def of(cls, tab: WrittenTab) -> "ScoreBody":
+        score = tab.score
+        return cls(
+            tempo=score.tempo,
+            beats_per_bar=score.beats_per_bar,
+            tuning=tab.tuning,
+            strings=[pitch.name for pitch in score.tuning.strings],
+            bars=[BarBody.of(bar) for bar in score.bars],
+            unplayable=[
+                UnplayableBody(start=note.start, name=note.pitch.name) for note in score.unplayable
+            ],
+        )
+
+
+class TabBody(BaseModel):
+    stem: str
+    status: Status
+    error: str | None
+    tab: ScoreBody | None
+
+    @classmethod
+    def of(cls, state: TabState) -> "TabBody":
+        return cls(
+            stem=state.stem,
+            status=state.status,
+            error=state.error,
+            tab=ScoreBody.of(state.tab) if state.tab else None,
+        )

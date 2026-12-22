@@ -7,13 +7,16 @@ from fastapi.testclient import TestClient
 from amanuensis.api import create_app
 from amanuensis.audio_io import read_wav
 from amanuensis.separation import SeparationService, Separator
+from amanuensis.tabs import TabService
 from amanuensis.transcription import TranscriptionService
-from tests.fakes import FailingSeparator, FakeSeparator, FakeTranscriber
+from tests.fakes import FailingSeparator, FakeBeatTracker, FakeSeparator, FakeTranscriber
 
 
 def client_for(separator: Separator, data_dir: Path) -> TestClient:
     separations = SeparationService(separator, data_dir)
-    return TestClient(create_app(separations, TranscriptionService(FakeTranscriber(), separations)))
+    transcriptions = TranscriptionService(FakeTranscriber(), separations)
+    tabs = TabService(FakeBeatTracker(), transcriptions, separations)
+    return TestClient(create_app(separations, transcriptions, tabs))
 
 
 @pytest.fixture

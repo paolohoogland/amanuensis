@@ -5,7 +5,10 @@ from pydantic import BaseModel
 from amanuensis.domain.note import Note
 from amanuensis.midi_export import to_midi
 from amanuensis.separation import Separation, SeparationService, Status
+from amanuensis.tab_body import TabBody
+from amanuensis.tabs import TabService
 from amanuensis.transcription import Transcription, TranscriptionService
+from amanuensis.tuning_choice import TuningName
 
 
 class NoteBody(BaseModel):
@@ -42,13 +45,16 @@ class TranscriptionBody(BaseModel):
         )
 
 
-def create_app(separations: SeparationService, transcriptions: TranscriptionService) -> FastAPI:
+def create_app(
+    separations: SeparationService, transcriptions: TranscriptionService, tabs: TabService
+) -> FastAPI:
     app = FastAPI(title="Amanuensis")
 
     @app.post("/separations", status_code=status.HTTP_202_ACCEPTED)
     def create_separation(file: UploadFile, background: BackgroundTasks) -> Separation:
         separation = separations.submit(file.filename or "", file.file)
         background.add_task(separations.run, separation.id)
+        background.add_task(tabs.run, separation.id)
         return separation
 
     @app.get("/separations/{separation_id}")
@@ -64,6 +70,13 @@ def create_app(separations: SeparationService, transcriptions: TranscriptionServ
         if path is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown stem")
         return FileResponse(path, media_type="audio/wav")
+
+    @app.get("/separations/{separation_id}/tabs/{stem}")
+    def get_tab(separation_id: str, stem: str, tuning: TuningName | None = None) -> TabBody:
+        state = tabs.get(separation_id, stem, tuning)
+        if state is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown separation or stem")
+        return TabBody.of(state)
 
     @app.post(
         "/separations/{separation_id}/transcriptions/{stem}",
