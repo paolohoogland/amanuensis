@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from pathlib import Path
+from threading import Lock
 from typing import Protocol
 
 from amanuensis.domain.instrument import Instrument
@@ -33,6 +34,7 @@ class TranscriptionService:
         self._transcriber = transcriber
         self._separations = separations
         self._transcriptions: dict[tuple[str, str], Transcription] = {}
+        self._one_at_a_time = Lock()
 
     def can_transcribe(self, stem: str) -> bool:
         return stem in INSTRUMENTS
@@ -46,22 +48,26 @@ class TranscriptionService:
         )
 
     def run(self, separation_id: str, stem: str) -> None:
-        transcription = self._transcriptions[(separation_id, stem)]
-        if transcription.status is not Status.QUEUED:
-            return
+        with self._one_at_a_time:
+            transcription = self._transcriptions[(separation_id, stem)]
+            if transcription.status is Status.QUEUED:
+                self._transcribe(separation_id, transcription)
+
+    def get(self, separation_id: str, stem: str) -> Transcription | None:
+        return self._transcriptions.get((separation_id, stem))
+
+    def _transcribe(self, separation_id: str, transcription: Transcription) -> None:
         transcription.status = Status.RUNNING
         try:
-            audio = self._audio(separation_id, stem)
             transcription.notes = self._transcriber.transcribe(
-                audio, transcription.instrument, isolated=stem in GUITAR_PARTS
+                self._audio(separation_id, transcription.stem),
+                transcription.instrument,
+                isolated=transcription.stem in GUITAR_PARTS,
             )
             transcription.status = Status.DONE
         except Exception as error:
             transcription.error = str(error)
             transcription.status = Status.FAILED
-
-    def get(self, separation_id: str, stem: str) -> Transcription | None:
-        return self._transcriptions.get((separation_id, stem))
 
     def _audio(self, separation_id: str, stem: str) -> Path:
         path = (

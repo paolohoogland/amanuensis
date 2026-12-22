@@ -7,6 +7,7 @@ from typing import BinaryIO, Protocol
 from uuid import uuid4
 
 from amanuensis.audio_io import mix_wavs
+from amanuensis.domain.instrument import Instrument
 from amanuensis.stem_levels import audible_stems, wav_energy
 
 BACKGROUND = "background"
@@ -17,6 +18,7 @@ class Separator(Protocol):
 
 
 class Status(StrEnum):
+    IDLE = "idle"
     QUEUED = "queued"
     RUNNING = "running"
     DONE = "done"
@@ -26,6 +28,7 @@ class Status(StrEnum):
 @dataclass
 class Separation:
     id: str
+    wanted: Instrument = Instrument.GUITAR
     status: Status = Status.QUEUED
     stems: list[str] = field(default_factory=list)
     background: str | None = None
@@ -46,8 +49,10 @@ class SeparationService:
         self._silence_threshold_db = silence_threshold_db
         self._separations: dict[str, Separation] = {}
 
-    def submit(self, filename: str, content: BinaryIO) -> Separation:
-        separation = Separation(self._new_id())
+    def submit(
+        self, filename: str, content: BinaryIO, wanted: Instrument = Instrument.GUITAR
+    ) -> Separation:
+        separation = Separation(self._new_id(), wanted)
         folder = self._root / separation.id
         folder.mkdir(parents=True)
         with (folder / f"input{Path(filename).suffix.lower()}").open("wb") as source:

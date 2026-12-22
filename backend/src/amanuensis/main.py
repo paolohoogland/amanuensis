@@ -20,4 +20,4 @@ def build_app() -> FastAPI:
     separations = SeparationService(GuitarSplitter(DemucsSeparator(device)), data_dir)
     transcriptions = TranscriptionService(MuscriptorTranscriber(device), separations)
     tabs = TabService(BeatThisTracker(device), transcriptions, separations)
-    return create_app(separations, transcriptions, tabs)
+    return create_app(separations, tabs)

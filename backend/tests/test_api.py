@@ -16,7 +16,7 @@ def client_for(separator: Separator, data_dir: Path) -> TestClient:
     separations = SeparationService(separator, data_dir)
     transcriptions = TranscriptionService(FakeTranscriber(), separations)
     tabs = TabService(FakeBeatTracker(), transcriptions, separations)
-    return TestClient(create_app(separations, transcriptions, tabs))
+    return TestClient(create_app(separations, tabs))
 
 
 @pytest.fixture
@@ -51,6 +51,7 @@ def test_finished_separation_lists_its_stems(client: TestClient) -> None:
 
     assert response.json() == {
         "id": separation_id,
+        "wanted": "guitar",
         "status": "done",
         "stems": ["drums", "guitar"],
         "background": None,
