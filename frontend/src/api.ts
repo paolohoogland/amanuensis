@@ -23,6 +23,31 @@ export type Transcription = {
   error: string | null
 }
 
+export type TabNote = {
+  string: number
+  fret: number
+}
+
+export type TabEvent = {
+  slots: 16 | 12 | 8 | 6 | 4 | 3 | 2 | 1
+  tied: boolean
+  notes: TabNote[]
+}
+
+export type TabBar = {
+  start: number
+  beats: number
+  tempo: number
+  events: TabEvent[]
+}
+
+export type Tab = {
+  tuning: 'standard' | 'drop-d'
+  strings: string[]
+  bars: TabBar[]
+  unplayable: { start: number; name: string }[]
+}
+
 export type SeparationApi = {
   upload(file: File): Promise<Separation>
   get(id: string): Promise<Separation>
