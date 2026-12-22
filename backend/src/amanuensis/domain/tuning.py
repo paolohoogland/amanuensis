@@ -37,3 +37,5 @@ class Tuning:
 
 STANDARD = Tuning.from_names("E2", "A2", "D3", "G3", "B3", "E4")
 DROP_D = Tuning.from_names("D2", "A2", "D3", "G3", "B3", "E4")
+STANDARD_BASS = Tuning.from_names("E1", "A1", "D2", "G2")
+DROP_D_BASS = Tuning.from_names("D1", "A1", "D2", "G2")
