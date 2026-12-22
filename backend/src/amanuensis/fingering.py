@@ -41,21 +41,28 @@ class _Path:
 
 
 def finger(notes: list[Note], tuning: Tuning) -> Tab:
-    playable = [note for note in sorted(notes) if tuning.positions(note.pitch)]
-    unplayable = [note for note in sorted(notes) if not tuning.positions(note.pitch)]
+    return finger_strums(strums(notes), tuning)
+
+
+def finger_strums(groups: list[list[Note]], tuning: Tuning) -> Tab:
+    unplayable: list[Note] = []
     chords: list[list[Note]] = []
     paths: list[_Path] = []
-    for group in _strums(playable):
-        chord, shapes = _shapes(group, tuning)
+    for group in groups:
+        playable = [note for note in group if tuning.positions(note.pitch)]
+        if not playable:
+            unplayable += group
+            continue
+        chord, shapes = _shapes(playable, tuning)
         unplayable += [note for note in group if note not in chord]
         chords.append(chord)
         paths = [_best_path(paths, shape) for shape in shapes]
     return Tab(_trace(paths, chords), sorted(unplayable))
 
 
-def _strums(notes: list[Note]) -> list[list[Note]]:
+def strums(notes: list[Note]) -> list[list[Note]]:
     groups: list[list[Note]] = []
-    for note in notes:
+    for note in sorted(notes):
         if groups and note.start - groups[-1][0].start <= STRUM:
             groups[-1].append(note)
         else:
@@ -64,7 +71,7 @@ def _strums(notes: list[Note]) -> list[list[Note]]:
 
 
 def _shapes(group: list[Note], tuning: Tuning) -> tuple[list[Note], list[Shape]]:
-    for size in range(len(group), 0, -1):
+    for size in range(min(len(group), len(tuning.strings)), 0, -1):
         options = [
             (list(chord), shape)
             for chord in combinations(group, size)
