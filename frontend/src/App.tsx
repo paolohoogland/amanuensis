@@ -1,5 +1,6 @@
 import { Fragment, useState, type FormEvent } from 'react'
 import { isFinished, type SeparationApi } from './api'
+import type { LoadPlayer } from './mixer/loadPlayer'
 import { Mixer } from './mixer/Mixer'
 import { Tabs } from './tab/Tabs'
 import { Transcriptions } from './transcription/Transcriptions'
@@ -7,10 +8,11 @@ import { useSeparation } from './useSeparation'
 
 type Props = {
   api: SeparationApi
+  loadPlayer: LoadPlayer
   pollIntervalMs?: number
 }
 
-export default function App({ api, pollIntervalMs = 1000 }: Props) {
+export default function App({ api, loadPlayer, pollIntervalMs = 1000 }: Props) {
   const [file, setFile] = useState<File | null>(null)
   const { separation, error, upload } = useSeparation(api, pollIntervalMs)
   const busy = separation !== null && !isFinished(separation.status)
@@ -43,6 +45,7 @@ export default function App({ api, pollIntervalMs = 1000 }: Props) {
       {separation?.status === 'done' && (
         <Fragment key={separation.id}>
           <Mixer
+            loadPlayer={loadPlayer}
             tracks={separation.stems.map((stem) => ({
               name: stem,
               url: api.stemUrl(separation.id, stem),
