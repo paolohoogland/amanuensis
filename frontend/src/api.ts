@@ -1,7 +1,10 @@
-export type Status = 'queued' | 'running' | 'done' | 'failed'
+export type Status = 'idle' | 'queued' | 'running' | 'done' | 'failed'
+
+export type Instrument = 'guitar' | 'bass'
 
 export type Separation = {
   id: string
+  wanted: Instrument
   status: Status
   stems: string[]
   background: string | null
@@ -41,14 +44,15 @@ export type StemTab = {
 }
 
 export type SeparationApi = {
-  upload(file: File): Promise<Separation>
+  upload(file: File, wanted: Instrument): Promise<Separation>
   get(id: string): Promise<Separation>
   stemUrl(id: string, stem: string): string
   getTab(id: string, stem: string): Promise<StemTab>
+  askTab(id: string, stem: string): Promise<StemTab>
 }
 
-export function isFinished(status: Status): boolean {
-  return status === 'done' || status === 'failed'
+export function isBusy(status: Status): boolean {
+  return status === 'queued' || status === 'running'
 }
 
 export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
@@ -60,10 +64,13 @@ export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
     return resolved.json()
   }
 
+  const tabUrl = (id: string, stem: string) => `/separations/${id}/tabs/${stem}`
+
   return {
-    upload(file) {
+    upload(file, wanted) {
       const body = new FormData()
       body.append('file', file)
+      body.append('wanted', wanted)
       return json(fetcher('/separations', { method: 'POST', body }))
     },
     get(id) {
@@ -73,7 +80,10 @@ export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
       return `/separations/${id}/stems/${stem}`
     },
     getTab(id, stem) {
-      return json(fetcher(`/separations/${id}/tabs/${stem}`))
+      return json(fetcher(tabUrl(id, stem)))
+    },
+    askTab(id, stem) {
+      return json(fetcher(tabUrl(id, stem), { method: 'POST' }))
     },
   }
 }

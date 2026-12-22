@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { StemTab, Tab } from '../api'
-import { fakeApi } from '../test/fakeApi'
 import { TabView } from './TabView'
 
 vi.mock('./AlphaTab', () => ({
@@ -17,13 +16,9 @@ const tab: Tab = {
   unplayable: [],
 }
 
-function renderView(stemTab: Partial<StemTab>) {
-  const api = fakeApi({
-    getTab: vi
-      .fn()
-      .mockResolvedValue({ stem: 'guitar_1', status: 'done', error: null, tab: null, ...stemTab }),
-  })
-  render(<TabView api={api} separationId="abc" stem="guitar_1" player={null} pollIntervalMs={0} />)
+function renderView(changes: Partial<StemTab>) {
+  const stemTab: StemTab = { stem: 'guitar_1', status: 'done', error: null, tab: null, ...changes }
+  render(<TabView stemTab={stemTab} player={null} />)
 }
 
 describe('TabView', () => {
@@ -32,6 +27,12 @@ describe('TabView', () => {
 
     expect(await screen.findByText(`guitar 1 tab: ${status}`)).toBeInTheDocument()
     expect(screen.queryByLabelText('drawn tab')).not.toBeInTheDocument()
+  })
+
+  it('says how to get a tab that nobody asked for', () => {
+    renderView({ status: 'idle' })
+
+    expect(screen.getByText('Choose an instrument above to write its tab')).toBeInTheDocument()
   })
 
   it('draws the tab once it is written', async () => {

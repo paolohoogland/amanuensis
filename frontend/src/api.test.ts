@@ -5,6 +5,7 @@ const separation: Separation = {
   id: 'abc',
   status: 'queued',
   stems: [],
+  wanted: 'guitar',
   background: null,
   error: null,
 }
@@ -18,13 +19,14 @@ describe('createHttpApi', () => {
     const fetcher = respondingWith(separation, 202)
     const file = new File(['audio'], 'song.mp3')
 
-    const result = await createHttpApi(fetcher).upload(file)
+    const result = await createHttpApi(fetcher).upload(file, 'bass')
 
     const [url, init] = fetcher.mock.calls[0]
     expect(url).toBe('/separations')
     expect(init).toMatchObject({ method: 'POST' })
     expect((init as RequestInit).body).toBeInstanceOf(FormData)
     expect(((init as RequestInit).body as FormData).get('file')).toBe(file)
+    expect(((init as RequestInit).body as FormData).get('wanted')).toBe('bass')
     expect(result).toEqual(separation)
   })
 
@@ -56,6 +58,16 @@ describe('createHttpApi', () => {
     const result = await createHttpApi(fetcher).getTab('abc', 'guitar_1')
 
     expect(fetcher).toHaveBeenCalledWith('/separations/abc/tabs/guitar_1')
+    expect(result).toEqual(queued)
+  })
+
+  it('asks for the tab of a stem to be written', async () => {
+    const queued = { stem: 'bass', status: 'queued', error: null, tab: null }
+    const fetcher = respondingWith(queued, 202)
+
+    const result = await createHttpApi(fetcher).askTab('abc', 'bass')
+
+    expect(fetcher).toHaveBeenCalledWith('/separations/abc/tabs/bass', { method: 'POST' })
     expect(result).toEqual(queued)
   })
 })

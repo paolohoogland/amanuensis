@@ -54,7 +54,9 @@ header p {
   min-width: 0;
 }
 
-.stem-switch {
+.stem-switch,
+.first-tab {
+  align-items: center;
   display: flex;
   gap: 0.5rem;
 }
