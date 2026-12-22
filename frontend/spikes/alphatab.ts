@@ -10,6 +10,8 @@ const api = new AlphaTabApi(document.querySelector<HTMLElement>('#tab')!, {
     enableAnimatedBeatCursor: true,
     enableUserInteraction: true,
     scrollMode: ScrollMode.Continuous,
+    scrollElement: 'main',
+    scrollOffsetY: -10,
   },
 })
 
