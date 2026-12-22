@@ -1,4 +1,3 @@
-from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -47,12 +46,8 @@ class Studio:
         self.tabs = TabService(self.beat_tracker, self.transcriptions, self.separations)
         self.client = TestClient(create_app(self.separations, self.tabs))
 
-    def upload(self, wanted: str = "guitar") -> str:
-        response = self.client.post(
-            "/separations",
-            files={"file": ("a.wav", b"a", "audio/wav")},
-            data={"wanted": wanted},
-        )
+    def upload(self) -> str:
+        response = self.client.post("/separations", files={"file": ("a.wav", b"a", "audio/wav")})
         return str(response.json()["id"])
 
     def ask(self, song: str, stem: str) -> dict[str, Any]:
@@ -65,11 +60,16 @@ class Studio:
         assert response.status_code == 200
         return dict(response.json())
 
+    def written(self, stem: str, query: str = "") -> dict[str, Any]:
+        song = self.upload()
+        self.ask(song, stem)
+        return self.tab(song, stem, query)
 
-def test_an_uploaded_song_gets_its_tabs_without_asking(tmp_path: Path) -> None:
+
+def test_a_tab_is_written_when_asked(tmp_path: Path) -> None:
     studio = Studio(tmp_path)
 
-    assert studio.tab(studio.upload(), "guitar") == {
+    assert studio.written("guitar") == {
         "stem": "guitar",
         "status": "done",
         "error": None,
@@ -96,7 +96,7 @@ def test_an_uploaded_song_gets_its_tabs_without_asking(tmp_path: Path) -> None:
 def test_the_bass_gets_a_four_string_tab_in_its_own_tuning(tmp_path: Path) -> None:
     studio = Studio(tmp_path)
 
-    tab = studio.tab(studio.upload("bass"), "bass")["tab"]
+    tab = studio.written("bass")["tab"]
 
     assert (tab["tuning"], tab["strings"]) == ("drop-d", ["G2", "D2", "A1", "D1"])
     assert tab["bars"][0]["events"][0]["notes"] == [{"string": 4, "fret": 0}]
@@ -104,9 +104,8 @@ def test_the_bass_gets_a_four_string_tab_in_its_own_tuning(tmp_path: Path) -> No
 
 def test_the_tuning_can_be_changed(tmp_path: Path) -> None:
     studio = Studio(tmp_path)
-    song = studio.upload()
 
-    tab = studio.tab(song, "guitar", "?tuning=drop-d")["tab"]
+    tab = studio.written("guitar", "?tuning=drop-d")["tab"]
 
     assert tab["tuning"] == "drop-d"
     assert tab["bars"][0]["events"][0]["notes"] == [{"string": 6, "fret": 2}]
@@ -115,7 +114,7 @@ def test_the_tuning_can_be_changed(tmp_path: Path) -> None:
 def test_notes_out_of_reach_are_reported(tmp_path: Path) -> None:
     studio = Studio(tmp_path)
 
-    tab = studio.tab(studio.upload("bass"), "bass", "?tuning=standard")["tab"]
+    tab = studio.written("bass", "?tuning=standard")["tab"]
 
     assert tab["unplayable"] == [{"start": 0.0, "name": "D1"}]
 
@@ -135,81 +134,41 @@ def test_only_guitars_and_bass_have_tabs(tmp_path: Path, method: str, url: str) 
     assert studio.client.request(method, url.format(id=studio.upload())).status_code == 404
 
 
-@pytest.mark.parametrize(("wanted", "other"), [("guitar", "bass"), ("bass", "guitar")])
-def test_only_the_wanted_tab_is_written(tmp_path: Path, wanted: str, other: str) -> None:
+def test_nothing_is_written_until_it_is_asked_for(tmp_path: Path) -> None:
     transcriber = FakeTranscriber(NOTES)
     studio = Studio(tmp_path, transcriber)
 
-    song = studio.upload(wanted)
+    song = studio.upload()
 
-    assert studio.tab(song, wanted)["status"] == "done"
-    assert studio.tab(song, other) == {"stem": other, "status": "idle", "error": None, "tab": None}
-    assert [instrument for _, instrument, _ in transcriber.calls] == [wanted]
-
-
-def test_the_first_guitar_is_written_when_there_are_two(tmp_path: Path) -> None:
-    studio = Studio(tmp_path, stems={"bass": 0.3, "guitar_1": 0.3, "guitar_2": 0.3})
-
-    song = studio.upload("guitar")
-
-    assert studio.tab(song, "guitar_1")["status"] == "done"
-    assert studio.tab(song, "guitar_2")["status"] == "idle"
+    for stem in ("guitar", "bass"):
+        assert studio.tab(song, stem) == {
+            "stem": stem,
+            "status": "idle",
+            "error": None,
+            "tab": None,
+        }
+    assert transcriber.calls == []
 
 
-def test_another_tab_is_written_when_asked(tmp_path: Path) -> None:
+def test_only_the_tab_that_is_asked_for_is_written(tmp_path: Path) -> None:
     transcriber = FakeTranscriber(NOTES)
     studio = Studio(tmp_path, transcriber)
-    song = studio.upload("guitar")
+    song = studio.upload()
 
     assert studio.ask(song, "bass")["status"] == "queued"
+
     assert studio.tab(song, "bass")["status"] == "done"
+    assert studio.tab(song, "guitar")["status"] == "idle"
     assert studio.ask(song, "bass")["status"] == "done"
-    assert len(transcriber.calls) == 2
-
-
-def test_nothing_is_written_when_the_wanted_instrument_is_not_in_the_song(tmp_path: Path) -> None:
-    transcriber = FakeTranscriber(NOTES)
-    studio = Studio(tmp_path, transcriber, stems={"drums": 0.3, "guitar": 0.3})
-
-    song = studio.upload("bass")
-
-    assert transcriber.calls == []
-    assert studio.tab(song, "guitar")["status"] == "idle"
-    studio.ask(song, "guitar")
-    assert studio.tab(song, "guitar")["status"] == "done"
-
-
-def test_the_wanted_tab_is_queued_as_soon_as_the_song_is_separated(tmp_path: Path) -> None:
-    studio = Studio(tmp_path)
-    song = studio.separations.submit("a.wav", BytesIO(b"a"), Instrument.BASS).id
-    studio.separations.run(song)
-
-    assert studio.tab(song, "bass")["status"] == "queued"
-    assert studio.tab(song, "guitar")["status"] == "idle"
-
-
-def test_a_song_remembers_the_wanted_instrument(tmp_path: Path) -> None:
-    studio = Studio(tmp_path)
-
-    song = studio.upload("bass")
-
-    assert studio.client.get(f"/separations/{song}").json()["wanted"] == "bass"
-
-
-def test_an_unknown_instrument_is_refused(tmp_path: Path) -> None:
-    response = Studio(tmp_path).client.post(
-        "/separations",
-        files={"file": ("a.wav", b"a", "audio/wav")},
-        data={"wanted": "kazoo"},
-    )
-
-    assert response.status_code == 422
+    assert [instrument for _, instrument, _ in transcriber.calls] == [Instrument.BASS]
 
 
 def test_beats_are_tracked_once_on_the_whole_song(tmp_path: Path) -> None:
     tracker = FakeBeatTracker()
     studio = Studio(tmp_path, beat_tracker=tracker)
-    studio.ask(studio.upload(), "bass")
+    song = studio.upload()
+    studio.ask(song, "guitar")
+    studio.ask(song, "bass")
 
     assert tracker.calls == ["input"]
 
@@ -233,22 +192,25 @@ def test_a_failed_tab_reports_the_error(
 ) -> None:
     studio = Studio(tmp_path, transcriber, beat_tracker)
 
-    body = studio.tab(studio.upload(), "guitar")
+    body = studio.written("guitar")
 
     assert body == {"stem": "guitar", "status": "failed", "error": error, "tab": None}
 
 
-def test_a_tab_waits_for_its_turn(tmp_path: Path) -> None:
+def test_a_tab_waits_until_the_beats_are_known(tmp_path: Path) -> None:
     seen: list[Status] = []
 
     class WatchingBeatTracker(FakeBeatTracker):
         def track(self, audio: Path) -> BeatScores:
-            state = studio.tabs.get(audio.parent.name, "guitar")
+            song = audio.parent.name
+            studio.ask(song, "guitar")
+            state = studio.tabs.get(song, "guitar")
             assert state is not None
             seen.append(state.status)
             return super().track(audio)
 
     studio = Studio(tmp_path, beat_tracker=WatchingBeatTracker())
-    studio.upload()
+    song = studio.upload()
 
     assert seen == [Status.QUEUED]
+    assert studio.tab(song, "guitar")["status"] == "done"

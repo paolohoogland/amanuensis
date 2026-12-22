@@ -1,9 +1,6 @@
-from typing import Annotated
-
-from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, UploadFile, status
+from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 
-from amanuensis.domain.instrument import Instrument
 from amanuensis.separation import Separation, SeparationService
 from amanuensis.tab_body import TabBody
 from amanuensis.tabs import TabService
@@ -14,12 +11,8 @@ def create_app(separations: SeparationService, tabs: TabService) -> FastAPI:
     app = FastAPI(title="Amanuensis")
 
     @app.post("/separations", status_code=status.HTTP_202_ACCEPTED)
-    def create_separation(
-        file: UploadFile,
-        background: BackgroundTasks,
-        wanted: Annotated[Instrument, Form()] = Instrument.GUITAR,
-    ) -> Separation:
-        separation = separations.submit(file.filename or "", file.file, wanted)
+    def create_separation(file: UploadFile, background: BackgroundTasks) -> Separation:
+        separation = separations.submit(file.filename or "", file.file)
         background.add_task(separations.run, separation.id)
         background.add_task(tabs.run, separation.id)
         return separation

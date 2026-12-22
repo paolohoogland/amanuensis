@@ -6,7 +6,7 @@ from amanuensis.bar_grid import BarGrid, bar_grid
 from amanuensis.domain.beat_scores import BeatScores
 from amanuensis.score import Score, write_score
 from amanuensis.separation import SeparationService, Status
-from amanuensis.transcription import INSTRUMENTS, TranscriptionService
+from amanuensis.transcription import TranscriptionService
 from amanuensis.tuning_choice import TUNINGS, TuningName, likely_tuning
 
 
@@ -49,11 +49,6 @@ class TabService:
             self._grids[separation_id] = bar_grid(self._beat_tracker.track(source))
         except Exception as error:
             self._errors[separation_id] = str(error)
-            return
-        stem = self._wanted_stem(separation_id)
-        if stem is not None:
-            self.ask(separation_id, stem)
-            self.write(separation_id, stem)
 
     def ask(self, separation_id: str, stem: str) -> TabState | None:
         self._transcriptions.submit(separation_id, stem)
@@ -72,8 +67,7 @@ class TabService:
         grid = self._grids.get(separation_id)
         transcription = self._transcriptions.get(separation_id, stem)
         if transcription is None:
-            wanted = stem == self._wanted_stem(separation_id)
-            return TabState(stem, Status.QUEUED if wanted else Status.IDLE)
+            return TabState(stem, Status.IDLE)
         if grid is None:
             return TabState(stem, Status.QUEUED)
         if transcription.status is not Status.DONE:
@@ -81,17 +75,6 @@ class TabService:
         name = tuning or likely_tuning(transcription.notes, transcription.instrument)
         score = write_score(transcription.notes, grid, TUNINGS[transcription.instrument][name])
         return TabState(stem, Status.DONE, tab=WrittenTab(score, name))
-
-    def _wanted_stem(self, separation_id: str) -> str | None:
-        separation = self._separations.get(separation_id)
-        return next(
-            (
-                stem
-                for stem in self._stems(separation_id)
-                if separation is not None and INSTRUMENTS[stem] is separation.wanted
-            ),
-            None,
-        )
 
     def _stems(self, separation_id: str) -> list[str]:
         separation = self._separations.get(separation_id)

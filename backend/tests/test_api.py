@@ -51,7 +51,6 @@ def test_finished_separation_lists_its_stems(client: TestClient) -> None:
 
     assert response.json() == {
         "id": separation_id,
-        "wanted": "guitar",
         "status": "done",
         "stems": ["drums", "guitar"],
         "background": None,
