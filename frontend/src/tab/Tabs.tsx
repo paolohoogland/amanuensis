@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import type { SeparationApi } from '../api'
-import { isTranscribable } from '../stems'
+import { stemLabel, tabStems } from '../stems'
 import { TabView } from './TabView'
 
 type Props = {
@@ -10,14 +11,27 @@ type Props = {
 }
 
 export function Tabs({ stems, ...props }: Props) {
-  const stem = stems.find(isTranscribable)
-  if (stem === undefined) {
+  const choices = tabStems(stems)
+  const [shown, setShown] = useState(choices[0])
+  if (choices.length === 0) {
     return null
   }
   return (
     <section aria-label="Tab">
       <h2>Tab</h2>
-      <TabView key={stem} stem={stem} {...props} />
+      <div role="group" aria-label="Tab of">
+        {choices.map((stem) => (
+          <button
+            key={stem}
+            type="button"
+            aria-pressed={stem === shown}
+            onClick={() => setShown(stem)}
+          >
+            {stemLabel(stem)}
+          </button>
+        ))}
+      </div>
+      <TabView key={shown} stem={shown} {...props} />
     </section>
   )
 }
