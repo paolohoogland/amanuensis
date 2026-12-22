@@ -5,6 +5,7 @@ import App from './App'
 import type { Separation, SeparationApi } from './api'
 import { fakeApi } from './test/fakeApi'
 import { fakePlayer } from './test/fakePlayer'
+import { systemTheme } from './test/systemTheme'
 
 function separation(overrides: Partial<Separation> = {}): Separation {
   return {
@@ -35,6 +36,15 @@ async function uploadSong(api: SeparationApi, load = fakePlayer().load) {
 
 describe('App', () => {
   beforeEach(() => window.history.replaceState(null, '', '/'))
+
+  it('switches between light and dark', async () => {
+    systemTheme('light')
+    render(<App api={separatingApi()} loadPlayer={fakePlayer().load} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Light / dark' }))
+
+    expect(document.documentElement.style.colorScheme).toBe('dark')
+  })
 
   it('separates the chosen song, once', async () => {
     const api = separatingApi(separation({ status: 'done', stems: ['drums'] }))
