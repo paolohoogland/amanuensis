@@ -23,6 +23,38 @@ export type Transcription = {
   error: string | null
 }
 
+export type TabNote = {
+  string: number
+  fret: number
+}
+
+export type TabEvent = {
+  slots: 16 | 12 | 8 | 6 | 4 | 3 | 2 | 1
+  tied: boolean
+  notes: TabNote[]
+}
+
+export type TabBar = {
+  start: number
+  beats: number
+  tempo: number
+  events: TabEvent[]
+}
+
+export type Tab = {
+  tuning: 'standard' | 'drop-d'
+  strings: string[]
+  bars: TabBar[]
+  unplayable: { start: number; name: string }[]
+}
+
+export type StemTab = {
+  stem: string
+  status: Status
+  error: string | null
+  tab: Tab | null
+}
+
 export type SeparationApi = {
   upload(file: File): Promise<Separation>
   get(id: string): Promise<Separation>
@@ -30,6 +62,7 @@ export type SeparationApi = {
   transcribe(id: string, stem: string): Promise<Transcription>
   getTranscription(id: string, stem: string): Promise<Transcription>
   midiUrl(id: string, stem: string): string
+  getTab(id: string, stem: string): Promise<StemTab>
 }
 
 export function isFinished(status: Status): boolean {
@@ -67,6 +100,9 @@ export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
     },
     midiUrl(id, stem) {
       return `${transcriptionUrl(id, stem)}/midi`
+    },
+    getTab(id, stem) {
+      return json(fetcher(`/separations/${id}/tabs/${stem}`))
     },
   }
 }
