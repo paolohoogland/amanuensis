@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -41,7 +41,14 @@ describe('App', () => {
     expect(api.upload).toHaveBeenCalledWith(expect.objectContaining({ name: 'song.mp3' }))
   })
 
-  it('polls until the separation is done and lists the stems', async () => {
+  it('says how far the separation is', async () => {
+    await uploadSong(separatingApi(separation({ status: 'running' })))
+
+    expect(await screen.findByText('Status: running')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument()
+  })
+
+  it('polls until the separation is done, then opens the song', async () => {
     const api = separatingApi(
       separation({ status: 'running' }),
       separation({ status: 'done', stems: ['drums', 'guitar'] }),
@@ -49,49 +56,16 @@ describe('App', () => {
 
     await uploadSong(api)
 
-    expect(await screen.findByRole('listitem', { name: 'guitar' })).toBeInTheDocument()
-    expect(screen.getByRole('listitem', { name: 'drums' })).toBeInTheDocument()
-    expect(screen.getByText('Status: done')).toBeInTheDocument()
+    expect(await screen.findByText('guitar tab: queued')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(screen.queryByText(/^Status:/)).not.toBeInTheDocument()
     expect(api.get).toHaveBeenCalledTimes(2)
-  })
-
-  it('plays the stems with the background', async () => {
-    const { load } = fakePlayer()
-
-    await uploadSong(
-      separatingApi(
-        separation({ status: 'done', stems: ['drums', 'guitar'], background: 'background' }),
-      ),
-      load,
-    )
-
-    await waitFor(() =>
-      expect(load).toHaveBeenCalledWith(
-        ['drums', 'guitar', 'background'].map((name) => ({
-          name,
-          url: `/separations/abc/stems/${name}`,
-        })),
-        expect.any(AbortSignal),
-      ),
-    )
-  })
-
-  it('waits for the tab once the separation is done, without a click', async () => {
-    await uploadSong(separatingApi(separation({ status: 'done', stems: ['drums', 'guitar_1'] })))
-
-    expect(await screen.findByText('guitar 1 tab: queued')).toBeInTheDocument()
-  })
-
-  it('offers transcriptions once the separation is done', async () => {
-    await uploadSong(separatingApi(separation({ status: 'done', stems: ['drums', 'guitar_1'] })))
-
-    expect(await screen.findByRole('button', { name: 'Transcribe guitar 1' })).toBeInTheDocument()
   })
 
   it('remembers the separation in the url', async () => {
     await uploadSong(separatingApi(separation({ status: 'done', stems: ['drums'] })))
 
-    await screen.findByRole('listitem', { name: 'drums' })
+    await screen.findByRole('button', { name: 'Mixer' })
     expect(new URLSearchParams(window.location.search).get('separation')).toBe('abc')
   })
 
@@ -101,7 +75,7 @@ describe('App', () => {
 
     render(<App api={api} loadPlayer={fakePlayer().load} pollIntervalMs={0} />)
 
-    expect(await screen.findByRole('listitem', { name: 'bass' })).toBeInTheDocument()
+    expect(await screen.findByText('bass tab: queued')).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('xyz')
   })
 
