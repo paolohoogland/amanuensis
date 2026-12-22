@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>alphaTab sync spike</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 1rem; }
+      header { position: sticky; top: 0; background: white; z-index: 10; padding-bottom: 0.5rem; }
+      #drift { font-family: monospace; }
+      .at-cursor-bar { background: rgba(255, 242, 0, 0.25); }
+      .at-cursor-beat { background: rgba(64, 64, 255, 0.75); width: 3px; }
+      .at-highlight * { fill: #0078ff; stroke: #0078ff; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label>Audio <input id="audio-file" type="file" accept="audio/*" /></label>
+      <label>Tab <input id="tex-file" type="file" accept=".tex,text/plain" /></label>
+      <audio id="audio" controls></audio>
+      <p id="drift">beat drift: no beats yet</p>
+    </header>
+    <div id="tab"></div>
+    <script type="module" src="./alphatab.ts"></script>
+  </body>
+</html>
