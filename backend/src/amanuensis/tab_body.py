@@ -28,11 +28,18 @@ class EventBody(BaseModel):
 
 class BarBody(BaseModel):
     start: float
+    beats: int
+    tempo: float
     events: list[EventBody]
 
     @classmethod
     def of(cls, bar: Bar) -> "BarBody":
-        return cls(start=bar.start, events=[EventBody.of(event) for event in bar.events])
+        return cls(
+            start=bar.start,
+            beats=bar.beats,
+            tempo=bar.tempo,
+            events=[EventBody.of(event) for event in bar.events],
+        )
 
 
 class UnplayableBody(BaseModel):
@@ -41,8 +48,6 @@ class UnplayableBody(BaseModel):
 
 
 class ScoreBody(BaseModel):
-    tempo: float
-    beats_per_bar: int
     tuning: TuningName
     strings: list[str]
     bars: list[BarBody]
@@ -52,8 +57,6 @@ class ScoreBody(BaseModel):
     def of(cls, tab: WrittenTab) -> "ScoreBody":
         score = tab.score
         return cls(
-            tempo=score.tempo,
-            beats_per_bar=score.beats_per_bar,
             tuning=tab.tuning,
             strings=[pitch.name for pitch in score.tuning.strings],
             bars=[BarBody.of(bar) for bar in score.bars],

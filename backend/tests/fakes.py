@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from amanuensis.domain.beats import Beats
+from amanuensis.domain.beat_scores import BeatScores
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
+from tests.pulse import song
 from tests.wav import write_tone
 
 
@@ -39,15 +40,14 @@ class FailingTranscriber:
 
 
 class FakeBeatTracker:
-    def __init__(self, beats: Beats | None = None) -> None:
-        self.beats = beats or Beats((0.0, 0.5), (0.0,), duration=2.0)
+    def __init__(self) -> None:
         self.calls: list[str] = []
 
-    def track(self, audio: Path) -> Beats:
+    def track(self, audio: Path) -> BeatScores:
         self.calls.append(audio.stem)
-        return self.beats
+        return song([4])
 
 
 class FailingBeatTracker:
-    def track(self, audio: Path) -> Beats:
+    def track(self, audio: Path) -> BeatScores:
         raise RuntimeError("no beats today")

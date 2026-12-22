@@ -2,13 +2,13 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
 from amanuensis.adapters import beat_this_tracker as tracker_module
 from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.demucs_separator import detect_devices
 from amanuensis.bar_grid import bar_grid
 from amanuensis.device import Device, resolve_device
-from amanuensis.domain.beats import Beats
 from tests.wav import write_clicks, write_tone
 
 
@@ -17,9 +17,14 @@ class FakeModel:
         self.device = device
         self.calls = 0
 
-    def __call__(self, signal: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
+    def signal2spect(self, signal: np.ndarray, rate: int) -> torch.Tensor:
+        spectrogram = torch.zeros(100, 2)
+        spectrogram[10:20] = torch.tensor([4.0, 2.0])
+        return spectrogram
+
+    def spect2frames(self, spectrogram: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         self.calls += 1
-        return np.array([0.5, 1.0, 1.5]), np.array([0.5])
+        return torch.arange(100.0), -torch.arange(100.0)
 
 
 @pytest.fixture
@@ -30,16 +35,28 @@ def models(monkeypatch: pytest.MonkeyPatch) -> list[FakeModel]:
         made.append(FakeModel(device))
         return made[-1]
 
-    monkeypatch.setattr(tracker_module, "Audio2Beats", load)
+    monkeypatch.setattr(tracker_module, "Audio2Frames", load)
     return made
 
 
-def test_reports_beats_bar_starts_and_song_length(models: list[FakeModel], tmp_path: Path) -> None:
+def test_scores_every_moment_of_the_song(models: list[FakeModel], tmp_path: Path) -> None:
     write_tone(tmp_path / "song.wav", seconds=2.0)
 
-    beats = BeatThisTracker(Device.CPU).track(tmp_path / "song.wav")
+    scores = BeatThisTracker(Device.CPU).track(tmp_path / "song.wav")
 
-    assert beats == Beats((0.5, 1.0, 1.5), (0.5,), duration=2.0)
+    assert (scores.beat[3], scores.bar_start[3]) == (3.0, -3.0)
+    assert scores.duration == pytest.approx(2.0)
+
+
+def test_hears_where_sounds_begin_but_not_where_they_end(
+    models: list[FakeModel], tmp_path: Path
+) -> None:
+    write_tone(tmp_path / "song.wav", seconds=2.0)
+
+    onset = BeatThisTracker(Device.CPU).track(tmp_path / "song.wav").onset
+
+    assert onset[10] == pytest.approx(3.0)
+    assert onset.sum() == pytest.approx(3.0)
 
 
 def test_loads_the_model_once_on_the_chosen_device(models: list[FakeModel], tmp_path: Path) -> None:
@@ -56,8 +73,9 @@ def test_loads_the_model_once_on_the_chosen_device(models: list[FakeModel], tmp_
 def test_runs_the_real_model(tmp_path: Path) -> None:
     write_clicks(tmp_path / "clicks.wav", bpm=120, beats_per_bar=4, seconds=16.0)
 
-    beats = BeatThisTracker(resolve_device(detect_devices())).track(tmp_path / "clicks.wav")
-    grid = bar_grid(beats)
+    scores = BeatThisTracker(resolve_device(detect_devices())).track(tmp_path / "clicks.wav")
+    grid = bar_grid(scores)
 
-    assert grid.tempo == pytest.approx(120, rel=0.02)
-    assert grid.beats_per_bar == 4
+    assert scores.duration == pytest.approx(16.0, abs=0.05)
+    assert set(grid.bar_lengths) == {4}
+    assert np.median(grid.tempos) == pytest.approx(120, rel=0.02)

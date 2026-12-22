@@ -2,11 +2,14 @@ from functools import cached_property
 from pathlib import Path
 from threading import Lock
 
-from beat_this.inference import Audio2Beats
+import torch
+from beat_this.inference import Audio2Frames
 from beat_this.preprocessing import load_audio
 
 from amanuensis.device import Device
-from amanuensis.domain.beats import Beats
+from amanuensis.domain.beat_scores import BeatScores
+
+FRAMES_PER_SECOND = 50
 
 
 class BeatThisTracker:
@@ -15,15 +18,18 @@ class BeatThisTracker:
         self._lock = Lock()
 
     @cached_property
-    def _model(self) -> Audio2Beats:
-        return Audio2Beats(device=str(self._device))
+    def _model(self) -> Audio2Frames:
+        return Audio2Frames(device=str(self._device))
 
-    def track(self, audio: Path) -> Beats:
+    def track(self, audio: Path) -> BeatScores:
         signal, rate = load_audio(str(audio))
         with self._lock:
-            beats, downbeats = self._model(signal, rate)
-        return Beats(
-            tuple(float(time) for time in beats),
-            tuple(float(time) for time in downbeats),
-            duration=len(signal) / rate,
-        )
+            spectrogram = self._model.signal2spect(signal, rate)
+            tracks = (*self._model.spect2frames(spectrogram), onset_strength(spectrogram))
+            beat, bar_start, onset = (track.cpu().double().numpy() for track in tracks)
+        return BeatScores(beat, bar_start, onset, FRAMES_PER_SECOND)
+
+
+def onset_strength(spectrogram: torch.Tensor) -> torch.Tensor:
+    rise = spectrogram.diff(dim=0, prepend=spectrogram[:1])
+    return rise.clamp(min=0).mean(dim=1)

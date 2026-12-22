@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from amanuensis.api import create_app
-from amanuensis.domain.beats import Beats
+from amanuensis.domain.beat_scores import BeatScores
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
@@ -64,13 +64,13 @@ def test_an_uploaded_song_gets_its_tabs_without_asking(tmp_path: Path) -> None:
         "status": "done",
         "error": None,
         "tab": {
-            "tempo": 120.0,
-            "beats_per_bar": 4,
             "tuning": "standard",
             "strings": ["E4", "B3", "G3", "D3", "A2", "E2"],
             "bars": [
                 {
                     "start": 0.0,
+                    "beats": 4,
+                    "tempo": 120.0,
                     "events": [
                         {"slots": 4, "tied": False, "notes": [{"string": 6, "fret": 0}]},
                         {"slots": 4, "tied": False, "notes": []},
@@ -163,7 +163,7 @@ def test_a_tab_waits_for_its_turn(tmp_path: Path) -> None:
     seen: list[Status] = []
 
     class WatchingBeatTracker(FakeBeatTracker):
-        def track(self, audio: Path) -> Beats:
+        def track(self, audio: Path) -> BeatScores:
             state = studio.tabs.get(audio.parent.name, "guitar")
             assert state is not None
             seen.append(state.status)

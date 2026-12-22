@@ -1,7 +1,7 @@
 from bisect import bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
-from itertools import pairwise
+from itertools import accumulate, pairwise
 
 from amanuensis.bar_grid import BarGrid
 from amanuensis.domain.note import Note
@@ -23,13 +23,13 @@ class Event:
 @dataclass(frozen=True)
 class Bar:
     start: float
+    beats: int
+    tempo: float
     events: tuple[Event, ...]
 
 
 @dataclass(frozen=True)
 class Score:
-    tempo: float
-    beats_per_bar: int
     tuning: Tuning
     bars: list[Bar]
     unplayable: list[Note]
@@ -48,12 +48,12 @@ def write_score(notes: list[Note], grid: BarGrid, tuning: Tuning) -> Score:
     tab = finger_strums(list(chords.values()), tuning)
     played = {slots[chord[0].note]: tuple(chord) for chord in tab.chords}
     spans = _spans(played, grid)
-    size = grid.beats_per_bar * SLOTS_PER_BEAT
+    lines = pairwise(accumulate(grid.bar_lengths, initial=0))
     bars = [
-        Bar(start, tuple(_events(spans, index * size, (index + 1) * size)))
-        for index, start in enumerate(grid.bar_starts)
+        Bar(start, last - first, tempo, tuple(_events(spans, first, last)))
+        for start, tempo, (first, last) in zip(grid.bar_starts, grid.tempos, lines, strict=True)
     ]
-    return Score(grid.tempo, grid.beats_per_bar, tuning, bars, tab.unplayable)
+    return Score(tuning, bars, tab.unplayable)
 
 
 def _chords(notes: list[Note], grid: BarGrid) -> dict[int, list[Note]]:
@@ -88,7 +88,8 @@ def _spans(played: dict[int, tuple[TabNote, ...]], grid: BarGrid) -> list[_Span]
     return spans
 
 
-def _events(spans: list[_Span], bar_start: int, bar_end: int) -> Iterator[Event]:
+def _events(spans: list[_Span], first_beat: int, last_beat: int) -> Iterator[Event]:
+    bar_start, bar_end = first_beat * SLOTS_PER_BEAT, last_beat * SLOTS_PER_BEAT
     for span in spans:
         position, last = max(span.first, bar_start), min(span.last, bar_end)
         while position < last:
