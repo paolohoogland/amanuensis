@@ -78,6 +78,12 @@ describe('App', () => {
     )
   })
 
+  it('waits for the tab once the separation is done, without a click', async () => {
+    await uploadSong(separatingApi(separation({ status: 'done', stems: ['drums', 'guitar_1'] })))
+
+    expect(await screen.findByText('guitar 1 tab: queued')).toBeInTheDocument()
+  })
+
   it('offers transcriptions once the separation is done', async () => {
     await uploadSong(separatingApi(separation({ status: 'done', stems: ['drums', 'guitar_1'] })))
 
