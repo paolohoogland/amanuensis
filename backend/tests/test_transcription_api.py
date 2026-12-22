@@ -14,8 +14,9 @@ from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
 from amanuensis.guitar_split import GuitarSplitter
 from amanuensis.separation import SeparationService
+from amanuensis.tabs import TabService
 from amanuensis.transcription import Transcriber, TranscriptionService
-from tests.fakes import FailingTranscriber, FakeTranscriber
+from tests.fakes import FailingTranscriber, FakeBeatTracker, FakeTranscriber
 
 RATE = 44100
 E1, A3, E4 = Pitch.from_name("E1"), Pitch.from_name("A3"), Pitch.from_name("E4")
@@ -43,7 +44,9 @@ NOTES = {
 
 def client_for(transcriber: Transcriber, tmp_path: Path) -> tuple[TestClient, str]:
     separations = SeparationService(GuitarSplitter(SongSeparator()), tmp_path)
-    client = TestClient(create_app(separations, TranscriptionService(transcriber, separations)))
+    transcriptions = TranscriptionService(transcriber, separations)
+    tabs = TabService(FakeBeatTracker(), transcriptions, separations)
+    client = TestClient(create_app(separations, transcriptions, tabs))
     response = client.post("/separations", files={"file": ("song.wav", b"song", "audio/wav")})
     return client, response.json()["id"]
 
@@ -64,7 +67,7 @@ def transcribe(client: TestClient, separation_id: str, stem: str) -> dict[str, A
     return dict(client.get(f"/separations/{separation_id}/transcriptions/{stem}").json())
 
 
-def test_transcribes_the_bass(song: tuple[TestClient, str], transcriber: FakeTranscriber) -> None:
+def test_transcribes_the_bass(song: tuple[TestClient, str]) -> None:
     client, separation_id = song
 
     body = transcribe(client, separation_id, "bass")
@@ -78,20 +81,15 @@ def test_transcribes_the_bass(song: tuple[TestClient, str], transcriber: FakeTra
         ],
         "error": None,
     }
-    assert transcriber.calls == [("input", Instrument.BASS, False)]
 
 
-def test_transcribes_each_guitar_from_its_own_stem(
+def test_an_uploaded_song_is_transcribed_guitars_first(
     song: tuple[TestClient, str], transcriber: FakeTranscriber
 ) -> None:
-    client, separation_id = song
-
-    transcribe(client, separation_id, "guitar_1")
-    transcribe(client, separation_id, "guitar_2")
-
     assert transcriber.calls == [
         ("guitar_1", Instrument.GUITAR, True),
         ("guitar_2", Instrument.GUITAR, True),
+        ("input", Instrument.BASS, False),
     ]
 
 
@@ -103,7 +101,7 @@ def test_transcribes_a_stem_only_once(
     transcribe(client, separation_id, "bass")
     transcribe(client, separation_id, "bass")
 
-    assert len(transcriber.calls) == 1
+    assert transcriber.calls.count(("input", Instrument.BASS, False)) == 1
 
 
 def test_refuses_stems_without_notes_to_transcribe(song: tuple[TestClient, str]) -> None:
@@ -127,12 +125,10 @@ def test_cannot_transcribe_what_the_separation_does_not_list(
     assert client.post(url.format(id=separation_id)).status_code == 404
 
 
-def test_a_transcription_that_was_never_requested_is_not_found(
-    song: tuple[TestClient, str],
-) -> None:
+def test_a_stem_without_notes_has_no_transcription(song: tuple[TestClient, str]) -> None:
     client, separation_id = song
 
-    assert client.get(f"/separations/{separation_id}/transcriptions/bass").status_code == 404
+    assert client.get(f"/separations/{separation_id}/transcriptions/drums").status_code == 404
 
 
 def test_failed_transcription_reports_the_error(tmp_path: Path) -> None:
@@ -157,7 +153,7 @@ def test_downloads_the_notes_as_midi(song: tuple[TestClient, str]) -> None:
     assert [note.pitch for note in notes] == [A3.midi, E4.midi]
 
 
-def test_no_midi_before_transcribing(song: tuple[TestClient, str]) -> None:
-    client, separation_id = song
+def test_no_midi_without_a_finished_transcription(tmp_path: Path) -> None:
+    client, separation_id = client_for(FailingTranscriber(), tmp_path)
 
     assert client.get(f"/separations/{separation_id}/transcriptions/bass/midi").status_code == 404

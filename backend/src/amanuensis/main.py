@@ -3,12 +3,14 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.demucs_separator import DemucsSeparator, detect_devices
 from amanuensis.adapters.muscriptor_transcriber import MuscriptorTranscriber
 from amanuensis.api import create_app
 from amanuensis.device import resolve_device
 from amanuensis.guitar_split import GuitarSplitter
 from amanuensis.separation import SeparationService
+from amanuensis.tabs import TabService
 from amanuensis.transcription import TranscriptionService
 
 
@@ -17,4 +19,5 @@ def build_app() -> FastAPI:
     data_dir = Path(os.environ.get("AMANUENSIS_DATA_DIR", "data"))
     separations = SeparationService(GuitarSplitter(DemucsSeparator(device)), data_dir)
     transcriptions = TranscriptionService(MuscriptorTranscriber(device), separations)
-    return create_app(separations, transcriptions)
+    tabs = TabService(BeatThisTracker(device), transcriptions, separations)
+    return create_app(separations, transcriptions, tabs)
