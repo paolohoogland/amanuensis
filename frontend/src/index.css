@@ -54,11 +54,20 @@ header p {
   min-width: 0;
 }
 
-.stem-switch,
-.first-tab {
-  align-items: center;
+.stem-switch {
   display: flex;
   gap: 0.5rem;
+}
+
+.first-tab {
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.first-tab button {
+  margin: 0.25rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 1rem;
 }
 
 button[aria-pressed='true'],

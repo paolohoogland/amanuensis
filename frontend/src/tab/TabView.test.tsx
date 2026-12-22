@@ -29,12 +29,6 @@ describe('TabView', () => {
     expect(screen.queryByLabelText('drawn tab')).not.toBeInTheDocument()
   })
 
-  it('says how to get a tab that nobody asked for', () => {
-    renderView({ status: 'idle' })
-
-    expect(screen.getByText('Choose an instrument above to write its tab')).toBeInTheDocument()
-  })
-
   it('draws the tab once it is written', async () => {
     renderView({ tab })
 

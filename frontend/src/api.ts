@@ -1,10 +1,7 @@
 export type Status = 'idle' | 'queued' | 'running' | 'done' | 'failed'
 
-export type Instrument = 'guitar' | 'bass'
-
 export type Separation = {
   id: string
-  wanted: Instrument
   status: Status
   stems: string[]
   background: string | null
@@ -44,7 +41,7 @@ export type StemTab = {
 }
 
 export type SeparationApi = {
-  upload(file: File, wanted: Instrument): Promise<Separation>
+  upload(file: File): Promise<Separation>
   get(id: string): Promise<Separation>
   stemUrl(id: string, stem: string): string
   getTab(id: string, stem: string): Promise<StemTab>
@@ -67,10 +64,9 @@ export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
   const tabUrl = (id: string, stem: string) => `/separations/${id}/tabs/${stem}`
 
   return {
-    upload(file, wanted) {
+    upload(file) {
       const body = new FormData()
       body.append('file', file)
-      body.append('wanted', wanted)
       return json(fetcher('/separations', { method: 'POST', body }))
     },
     get(id) {

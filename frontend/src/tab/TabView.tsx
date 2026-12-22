@@ -13,7 +13,6 @@ type Props = {
 export function TabView({ stemTab: { stem, status, error, tab }, player }: Props) {
   return (
     <>
-      {status === 'idle' && <p>Choose an instrument above to write its tab</p>}
       {isBusy(status) && (
         <p role="status">
           {stemLabel(stem)} tab: {status}

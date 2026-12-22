@@ -5,7 +5,8 @@ import { Mixer } from './mixer/Mixer'
 import { PlayBar } from './mixer/PlayBar'
 import { useMix } from './mixer/useMix'
 import { usePlayer } from './mixer/usePlayer'
-import { instrumentOf, tabStems } from './stems'
+import { tabStems } from './stems'
+import { FirstTab } from './tab/FirstTab'
 import { StemSwitch } from './tab/StemSwitch'
 import { TabView } from './tab/TabView'
 import { useTabs } from './tab/useTabs'
@@ -18,7 +19,7 @@ type Props = {
 }
 
 export function Song({ api, loadPlayer, separation, pollIntervalMs }: Props) {
-  const { id, stems, background, wanted } = separation
+  const { id, stems, background } = separation
   const tracks = [...stems, background]
     .filter((name) => name !== null)
     .map((name) => ({ name, url: api.stemUrl(id, name) }))
@@ -27,18 +28,18 @@ export function Song({ api, loadPlayer, separation, pollIntervalMs }: Props) {
   const [mixing, setMixing] = useState(false)
   const choices = tabStems(stems)
   const { tabs, ask } = useTabs(api, id, choices, pollIntervalMs)
-  const [shown, setShown] = useState<string | undefined>(
-    choices.find((stem) => instrumentOf(stem) === wanted) ?? choices[0],
-  )
+  const [chosen, setChosen] = useState<string | null>(null)
+  const known = choices.every((stem) => tabs[stem] !== undefined)
+  const started = choices.find((stem) => tabs[stem]?.status !== 'idle')
+  const shown = chosen ?? (known ? started : undefined)
   const shownTab = shown && tabs[shown]
 
   function choose(stem: string) {
-    const unasked = tabs[stem]?.status === 'idle'
-    if (unasked) {
+    if (tabs[stem]?.status === 'idle') {
       ask(stem)
-    }
-    if (!unasked || (shownTab && shownTab.status === 'idle')) {
-      setShown(stem)
+      setChosen(shown ?? stem)
+    } else {
+      setChosen(stem)
     }
   }
 
@@ -53,7 +54,8 @@ export function Song({ api, loadPlayer, separation, pollIntervalMs }: Props) {
         {mixing && <Mixer mix={mix} onChange={setMix} />}
       </div>
       <main>
-        {!shown && <p>This song has no guitar or bass</p>}
+        {choices.length === 0 && <p>This song has no guitar or bass</p>}
+        {choices.length > 0 && known && !shown && <FirstTab stems={choices} onChoose={choose} />}
         {shownTab && <TabView key={shown} stemTab={shownTab} player={player} />}
       </main>
     </>

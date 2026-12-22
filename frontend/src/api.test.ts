@@ -5,7 +5,6 @@ const separation: Separation = {
   id: 'abc',
   status: 'queued',
   stems: [],
-  wanted: 'guitar',
   background: null,
   error: null,
 }
@@ -19,14 +18,13 @@ describe('createHttpApi', () => {
     const fetcher = respondingWith(separation, 202)
     const file = new File(['audio'], 'song.mp3')
 
-    const result = await createHttpApi(fetcher).upload(file, 'bass')
+    const result = await createHttpApi(fetcher).upload(file)
 
     const [url, init] = fetcher.mock.calls[0]
     expect(url).toBe('/separations')
     expect(init).toMatchObject({ method: 'POST' })
     expect((init as RequestInit).body).toBeInstanceOf(FormData)
     expect(((init as RequestInit).body as FormData).get('file')).toBe(file)
-    expect(((init as RequestInit).body as FormData).get('wanted')).toBe('bass')
     expect(result).toEqual(separation)
   })
 

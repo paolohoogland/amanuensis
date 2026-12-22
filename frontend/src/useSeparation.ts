@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Instrument, Separation, SeparationApi } from './api'
+import type { Separation, SeparationApi } from './api'
 import { poll } from './poll'
 import { readSeparationId, writeSeparationId } from './separationUrl'
 
@@ -31,11 +31,11 @@ export function useSeparation(api: SeparationApi, pollIntervalMs: number) {
     return () => current.current?.abort()
   }, [api, follow])
 
-  function upload(file: File, wanted: Instrument) {
+  function upload(file: File) {
     setError(null)
     setSeparation(null)
     follow(async () => {
-      const started = await api.upload(file, wanted)
+      const started = await api.upload(file)
       writeSeparationId(started.id)
       return started
     })
