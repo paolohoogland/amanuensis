@@ -127,4 +127,16 @@ describe('toAlphaTex', () => {
       score.masterBars.map((master) => master.tempoAutomations.map((change) => change.value)),
     ).toEqual([[120], [], [], [140], []])
   })
+
+  it('ties every bar to its moment in the song, also before the song starts', () => {
+    const bars = [-0.86, 0.28, 1.4].map((start) => bar({ start }))
+
+    const points = parse(tab({ bars })).exportFlatSyncPoints()
+
+    expect(points.map((point) => [point.barIndex, point.millisecondOffset])).toEqual([
+      [0, -860],
+      [1, 280],
+      [2, 1400],
+    ])
+  })
 })
