@@ -50,7 +50,7 @@ mypy_path = "src"
 packages = ["amanuensis"]
 
 [[tool.mypy.overrides]]
-module = ["basic_pitch.*", "muscriptor.*", "pretty_midi.*"]
+module = ["basic_pitch.*", "beat_this.*", "muscriptor.*", "pretty_midi.*"]
 ignore_missing_imports = true
 
 [tool.uv]
