@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Protocol
 
 from amanuensis.bar_grid import BarGrid, bar_grid
-from amanuensis.domain.beats import Beats
+from amanuensis.domain.beat_scores import BeatScores
 from amanuensis.domain.instrument import Instrument
 from amanuensis.score import Score, write_score
 from amanuensis.separation import SeparationService, Status
@@ -12,7 +12,7 @@ from amanuensis.tuning_choice import TUNINGS, TuningName, likely_tuning
 
 
 class BeatTracker(Protocol):
-    def track(self, audio: Path) -> Beats: ...
+    def track(self, audio: Path) -> BeatScores: ...
 
 
 @dataclass(frozen=True)

@@ -1,14 +1,14 @@
 import argparse
-from collections import Counter
-from itertools import pairwise
+from itertools import groupby
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from beat_this.inference import File2Beats
 from beat_this.preprocessing import load_audio
 
+from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.demucs_separator import detect_devices
+from amanuensis.bar_grid import BarGrid, bar_grid
 from amanuensis.device import resolve_device
 
 CLICK_SECONDS = 0.04
@@ -19,15 +19,15 @@ def click(rate: int, frequency: float, level: float) -> np.ndarray:
     return level * np.sin(2 * np.pi * frequency * time) * np.exp(-time * 80)
 
 
-def overlay(song: np.ndarray, rate: int, beats: np.ndarray, downbeats: np.ndarray) -> np.ndarray:
+def overlay(song: np.ndarray, rate: int, grid: BarGrid) -> np.ndarray:
     track = np.zeros(len(song))
     bar, beat = click(rate, 1760, 0.9), click(rate, 880, 0.6)
-    first = set(np.round(downbeats, 3))
-    for time in beats:
-        sound = bar if round(float(time), 3) in first else beat
+    starts = set(grid.bar_starts)
+    for time in grid.beats:
+        sound = bar if time in starts else beat
         start = int(time * rate)
-        end = min(start + len(sound), len(track))
-        track[start:end] += sound[: end - start]
+        if 0 <= start < len(track):
+            track[start : start + len(sound)] += sound[: len(track) - start]
     mono = song if song.ndim == 1 else song.mean(axis=1)
     return np.clip(0.6 * mono + track, -1.0, 1.0)
 
@@ -38,15 +38,16 @@ def main() -> None:
     parser.add_argument("target", type=Path)
     args = parser.parse_args()
 
-    tracker = File2Beats(device=str(resolve_device(detect_devices())))
-    beats, downbeats = (np.asarray(times) for times in tracker(str(args.song)))
+    grid = bar_grid(BeatThisTracker(resolve_device(detect_devices())).track(args.song))
     song, rate = load_audio(str(args.song))
-    sf.write(args.target, overlay(song, rate, beats, downbeats), rate)
+    sf.write(args.target, overlay(song, rate, grid), rate)
 
-    bars = Counter(int(np.sum((beats >= a) & (beats < b))) for a, b in pairwise(downbeats))
-    print(f"{args.song.name}: {60 / np.median(np.diff(beats)):.1f} bpm")
-    print(f"first beat {beats[0]:.2f} s, first bar {downbeats[0]:.2f} s, {len(downbeats)} bars")
-    print("beats per bar:", dict(sorted(bars.items())))
+    bars = zip(grid.bar_starts, grid.bar_lengths, grid.tempos, strict=True)
+    for length, group in groupby(bars, key=lambda bar: bar[1]):
+        section = list(group)
+        minutes, seconds = divmod(max(section[0][0], 0), 60)
+        tempo = np.median([tempo for _, _, tempo in section])
+        print(f"{minutes:.0f}:{seconds:04.1f}  {len(section):>3} bars of {length}/4 at {tempo:.0f}")
 
 
 if __name__ == "__main__":

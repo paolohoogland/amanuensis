@@ -12,9 +12,11 @@ SLOT = 0.125
 
 
 def grid(bars: int = 1, beats_per_bar: int = 4, start: float = 0.0) -> BarGrid:
-    return BarGrid(
-        tuple(start + beat * 0.5 for beat in range(bars * beats_per_bar + 1)), beats_per_bar
-    )
+    return mixed_grid([beats_per_bar] * bars, start)
+
+
+def mixed_grid(lengths: list[int], start: float = 0.0) -> BarGrid:
+    return BarGrid(tuple(start + beat * 0.5 for beat in range(sum(lengths) + 1)), tuple(lengths))
 
 
 def note(name: str, first: float, last: float) -> Note:
@@ -108,15 +110,28 @@ def test_a_pitch_is_written_once_per_sixteenth() -> None:
 def test_bars_follow_the_grid() -> None:
     score = write_score([note("E4", 0, 4)], grid(bars=3, beats_per_bar=3, start=-0.5), STANDARD)
 
-    assert (score.beats_per_bar, score.tempo, score.tuning) == (3, pytest.approx(120), STANDARD)
-    assert [bar.start for bar in score.bars] == [-0.5, 1.0, 2.5]
+    assert score.tuning == STANDARD
+    assert [(bar.start, bar.beats, bar.tempo) for bar in score.bars] == [
+        (-0.5, 3, pytest.approx(120)),
+        (1.0, 3, pytest.approx(120)),
+        (2.5, 3, pytest.approx(120)),
+    ]
     assert names(score.bars[0].events[1]) == ["E4"]
+
+
+def test_bars_can_have_different_lengths() -> None:
+    notes = [note("E4", slot, slot + 4) for slot in range(0, 56, 4)]
+
+    score = write_score(notes, mixed_grid([4, 2, 3, 5]), STANDARD)
+
+    assert [bar.beats for bar in score.bars] == [4, 2, 3, 5]
+    assert [lengths(bar) for bar in score.bars] == [[4] * 4, [4] * 2, [4] * 3, [4] * 5]
 
 
 def test_a_song_without_notes_is_all_rests() -> None:
     score = write_score([], grid(bars=2), STANDARD)
 
-    assert score.bars == [Bar(0.0, (Event(16),)), Bar(2.0, (Event(16),))]
+    assert score.bars == [Bar(0.0, 4, 120.0, (Event(16),)), Bar(2.0, 4, 120.0, (Event(16),))]
 
 
 def test_reports_the_notes_it_cannot_play() -> None:
@@ -134,9 +149,9 @@ def test_bars_are_full_and_no_note_is_lost() -> None:
         for start in sorted(chance.uniform(0, 31.9) for _ in range(200))
     ]
 
-    score = write_score(notes, grid(bars=16), STANDARD)
+    score = write_score(notes, mixed_grid([4, 7, 3, 2, 5, 6, 4, 4, 7, 5, 6, 3, 4, 4]), STANDARD)
 
-    assert all(sum(lengths(bar)) == 16 for bar in score.bars)
+    assert all(sum(lengths(bar)) == 4 * bar.beats for bar in score.bars)
     assert written(score) | pitches(score.unplayable) == pitches(notes)
 
 
