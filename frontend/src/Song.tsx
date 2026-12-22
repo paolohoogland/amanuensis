@@ -44,6 +44,7 @@ export function Song({ api, loadPlayer, separation, pollIntervalMs }: Props) {
             api={api}
             separationId={id}
             stem={shown}
+            player={player}
             pollIntervalMs={pollIntervalMs}
           />
         ) : (

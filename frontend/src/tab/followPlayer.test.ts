@@ -1,0 +1,114 @@
+import type { AlphaTabApi, synth } from '@coderline/alphatab'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakePlayer } from '../test/fakePlayer'
+import { followPlayer } from './followPlayer'
+
+function setup() {
+  const output = {
+    handler: undefined as synth.IExternalMediaHandler | undefined,
+    updatePosition: vi.fn(),
+  }
+  const tab = { isReadyForPlayback: true, player: { output }, play: vi.fn(), pause: vi.fn() }
+  const { player, moveTo } = fakePlayer(120)
+  const stop = followPlayer(tab as unknown as AlphaTabApi, player)
+  return { tab, output, player, moveTo, stop }
+}
+
+const nextFrame = () => vi.advanceTimersToNextFrame()
+
+describe('followPlayer', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('moves the cursor with the song', () => {
+    const { output, moveTo } = setup()
+
+    moveTo(1.5)
+    nextFrame()
+    moveTo(1.516)
+    nextFrame()
+
+    expect(output.updatePosition.mock.calls.slice(-2)).toEqual([[1500], [1516]])
+  })
+
+  it('leaves the cursor alone while the song stands still', () => {
+    const { output } = setup()
+    nextFrame()
+    output.updatePosition.mockClear()
+
+    nextFrame()
+
+    expect(output.updatePosition).not.toHaveBeenCalled()
+  })
+
+  it('starts and stops the cursor with the player', async () => {
+    const { tab, player } = setup()
+    nextFrame()
+    expect(tab.play).not.toHaveBeenCalled()
+
+    await player.play()
+    nextFrame()
+    nextFrame()
+    expect(tab.play).toHaveBeenCalledOnce()
+
+    player.pause()
+    nextFrame()
+    expect(tab.pause).toHaveBeenCalledOnce()
+  })
+
+  it('jumps in the song when a note is clicked', () => {
+    const { output, player } = setup()
+    nextFrame()
+
+    output.handler!.seekTo(30_000)
+
+    expect(player.seek).toHaveBeenCalledWith(30)
+    expect(output.handler!.backingTrackDuration).toBe(120_000)
+  })
+
+  it('ignores the jump that the tab makes by itself at the end', () => {
+    const { output, player, moveTo } = setup()
+    output.updatePosition.mockImplementation(() => output.handler!.seekTo(0))
+
+    moveTo(120)
+    nextFrame()
+
+    expect(output.updatePosition).toHaveBeenCalledWith(120_000)
+    expect(player.seek).not.toHaveBeenCalled()
+  })
+
+  it('never lets the tab start or stop the song', () => {
+    const { output, player } = setup()
+    nextFrame()
+
+    output.handler!.play()
+    output.handler!.pause()
+
+    expect(player.play).not.toHaveBeenCalled()
+    expect(player.pause).not.toHaveBeenCalled()
+  })
+
+  it('waits until the tab is ready', () => {
+    const { tab, output, moveTo } = setup()
+    tab.isReadyForPlayback = false
+    moveTo(3)
+    nextFrame()
+    expect(output.updatePosition).not.toHaveBeenCalled()
+
+    tab.isReadyForPlayback = true
+    nextFrame()
+    expect(output.updatePosition).toHaveBeenCalledWith(3000)
+  })
+
+  it('lets go of the player when stopped', () => {
+    const { output, moveTo, stop } = setup()
+    nextFrame()
+    output.updatePosition.mockClear()
+
+    stop()
+    moveTo(5)
+    nextFrame()
+
+    expect(output.updatePosition).not.toHaveBeenCalled()
+  })
+})

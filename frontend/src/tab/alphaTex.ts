@@ -21,7 +21,7 @@ export function toAlphaTex(tab: Tab): string {
 function writeBars(bars: TabBar[]): string[] {
   let beats = 0
   let tempo = 0
-  return bars.map((bar) => {
+  return bars.map((bar, index) => {
     const marks: string[] = []
     if (bar.beats !== beats) {
       beats = bar.beats
@@ -31,6 +31,7 @@ function writeBars(bars: TabBar[]): string[] {
       tempo = bar.tempo
       marks.push(`\\tempo ${Math.round(tempo)}`)
     }
+    marks.push(`\\sync (${index} 0 ${Math.round(bar.start * 1000)})`)
     return [...marks, ...bar.events.map(writeEvent), '|'].join(' ')
   })
 }

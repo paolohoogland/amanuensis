@@ -5,10 +5,16 @@ import type { Player } from '../mixer/player'
 export function fakePlayer(duration = 120) {
   const volumes: Record<string, number> = {}
   let position = 0
+  let playing = false
   const player = {
     duration,
-    play: vi.fn(async () => {}),
-    pause: vi.fn(),
+    play: vi.fn(async () => {
+      playing = true
+    }),
+    pause: vi.fn(() => {
+      playing = false
+    }),
+    playing: () => playing,
     seek: vi.fn(async (time: number) => {
       position = time
     }),

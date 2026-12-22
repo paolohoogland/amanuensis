@@ -23,7 +23,7 @@ function renderView(stemTab: Partial<StemTab>) {
       .fn()
       .mockResolvedValue({ stem: 'guitar_1', status: 'done', error: null, tab: null, ...stemTab }),
   })
-  render(<TabView api={api} separationId="abc" stem="guitar_1" pollIntervalMs={0} />)
+  render(<TabView api={api} separationId="abc" stem="guitar_1" player={null} pollIntervalMs={0} />)
 }
 
 describe('TabView', () => {
