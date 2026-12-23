@@ -12,12 +12,13 @@ export function useTabs(
 ) {
   const [followed] = useState(stems)
   const [tabs, setTabs] = useState<Tabs>({})
+  const [lost, setLost] = useState<string[]>([])
   const current = useRef<AbortController | null>(null)
 
-  const update = useCallback(
-    (tab: StemTab) => setTabs((known) => ({ ...known, [tab.stem]: tab })),
-    [],
-  )
+  const update = useCallback((tab: StemTab) => {
+    setTabs((known) => ({ ...known, [tab.stem]: tab }))
+    setLost((known) => known.filter((stem) => stem !== tab.stem))
+  }, [])
 
   const follow = useCallback(
     (stem: string, request: () => Promise<StemTab>, signal: AbortSignal) =>
@@ -25,6 +26,7 @@ export function useTabs(
         intervalMs: pollIntervalMs,
         signal,
         onUpdate: update,
+        onLost: () => setLost((known) => [...known, stem]),
         onError: (error) => update({ stem, status: 'failed', error, tab: null }),
       }),
     [api, separationId, pollIntervalMs, update],
@@ -46,5 +48,5 @@ export function useTabs(
     }
   }
 
-  return { tabs, ask }
+  return { tabs, lost: lost.length > 0, ask }
 }

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import type { Separation, SeparationApi } from './api'
+import { ConnectionError, type Separation, type SeparationApi } from './api'
 import { fakeApi } from './test/fakeApi'
 import { fakePlayer } from './test/fakePlayer'
 import { systemTheme } from './test/systemTheme'
@@ -26,6 +26,7 @@ function separatingApi(...updates: Separation[]): SeparationApi {
 }
 
 const song = new File(['audio'], 'song.mp3', { type: 'audio/mpeg' })
+const anotherSong = new File(['audio'], 'another.mp3', { type: 'audio/mpeg' })
 
 async function uploadSong(api: SeparationApi, load = fakePlayer().load) {
   const user = userEvent.setup()
@@ -71,7 +72,9 @@ describe('App', () => {
   })
 
   it('says how far the separation is', async () => {
-    await uploadSong(separatingApi(separation({ status: 'running' })))
+    const api = separatingApi()
+    vi.mocked(api.get).mockResolvedValue(separation({ status: 'running' }))
+    await uploadSong(api)
 
     expect(await screen.findByText('Status: running')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument()
@@ -112,6 +115,30 @@ describe('App', () => {
     await uploadSong(separatingApi(separation({ status: 'failed', error: 'model exploded' })))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('model exploded')
+  })
+
+  it('says that the connection is lost, until it is back', async () => {
+    const api = separatingApi()
+    vi.mocked(api.get).mockRejectedValue(new ConnectionError())
+
+    await uploadSong(api)
+    expect(await screen.findByText('Connection lost, retrying…')).toBeInTheDocument()
+
+    vi.mocked(api.get).mockResolvedValue(separation({ status: 'running' }))
+    expect(await screen.findByText('Status: running')).toBeInTheDocument()
+    expect(screen.queryByText('Connection lost, retrying…')).not.toBeInTheDocument()
+  })
+
+  it('takes the song again when the server no longer knows it', async () => {
+    const api = separatingApi()
+    vi.mocked(api.get).mockRejectedValue(new Error('upload again'))
+    await uploadSong(api)
+    expect(await screen.findByRole('alert')).toHaveTextContent('upload again')
+
+    await userEvent.upload(screen.getByLabelText('Song'), anotherSong)
+
+    expect(screen.getByRole('button', { name: 'Separate' })).toBeEnabled()
+    expect(screen.queryByText(/^Status:/)).not.toBeInTheDocument()
   })
 
   it('shows an error when the upload fails', async () => {

@@ -125,6 +125,19 @@ main > details {
   margin: 1rem;
 }
 
+.connection-lost {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 1;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  color: Canvas;
+  background: CanvasText;
+  border-radius: 0.5rem;
+  translate: -50%;
+}
+
 .tab-sheet {
   fill: light-dark(black, white);
 }

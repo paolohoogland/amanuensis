@@ -52,15 +52,44 @@ export function isBusy(status: Status): boolean {
   return status === 'queued' || status === 'running'
 }
 
-export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
-  async function json<T>(response: Promise<Response>): Promise<T> {
-    const resolved = await response
-    if (!resolved.ok) {
-      throw new Error(`Request failed: ${resolved.status}`)
-    }
-    return resolved.json()
+export class ConnectionError extends Error {
+  constructor() {
+    super('Could not reach the server')
   }
+}
 
+const UNREACHABLE = [502, 503, 504]
+
+async function receive<T>(answer: Promise<T>): Promise<T> {
+  try {
+    return await answer
+  } catch {
+    throw new ConnectionError()
+  }
+}
+
+export async function read<T>(
+  response: Promise<Response>,
+  body: (response: Response) => Promise<T>,
+): Promise<T> {
+  const resolved = await receive(response)
+  if (UNREACHABLE.includes(resolved.status)) {
+    throw new ConnectionError()
+  }
+  if (resolved.status === 404) {
+    throw new Error('This song is no longer on the server. Please upload it again.')
+  }
+  if (!resolved.ok) {
+    throw new Error(`Request failed: ${resolved.status}`)
+  }
+  return receive(body(resolved))
+}
+
+function json<T>(response: Promise<Response>): Promise<T> {
+  return read(response, (resolved) => resolved.json())
+}
+
+export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {
   const tabUrl = (id: string, stem: string) => `/separations/${id}/tabs/${stem}`
 
   return {

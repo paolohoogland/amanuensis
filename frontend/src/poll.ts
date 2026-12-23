@@ -1,21 +1,22 @@
 import { isBusy, type Status } from './api'
+import { retry, sleep } from './retry'
 
 type Options<T> = {
   intervalMs: number
   signal: AbortSignal
   onUpdate(job: T): void
+  onLost(): void
   onError(message: string): void
 }
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function poll<T extends { status: Status }>(
   request: () => Promise<T>,
   refresh: (job: T) => Promise<T>,
-  { intervalMs, signal, onUpdate, onError }: Options<T>,
+  { intervalMs, signal, onUpdate, onLost, onError }: Options<T>,
 ): Promise<void> {
+  const retrying = { waitMs: intervalMs, signal, onLost }
   try {
-    let job = await request()
+    let job = await retry(request, retrying)
     while (!signal.aborted) {
       onUpdate(job)
       if (!isBusy(job.status)) {
@@ -25,7 +26,8 @@ export async function poll<T extends { status: Status }>(
       if (signal.aborted) {
         return
       }
-      job = await refresh(job)
+      const last = job
+      job = await retry(() => refresh(last), retrying)
     }
   } catch (reason) {
     if (!signal.aborted) {
