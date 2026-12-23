@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Separation, Status, StemTab, Tab } from './api'
+import { ConnectionError, type Separation, type Status, type StemTab, type Tab } from './api'
 import { Song } from './Song'
 import { fakeApi } from './test/fakeApi'
 import { fakePlayer } from './test/fakePlayer'
@@ -181,6 +181,17 @@ describe('Song', () => {
       await userEvent.click(button('guitar 1'))
       expect(drawn()).toHaveTextContent('guitar_1')
       expect(api.askTab).toHaveBeenCalledOnce()
+    })
+
+    it('keeps the current tab while the connection is lost', async () => {
+      const { api } = await renderSong({}, { guitar_1: 'done', guitar_2: 'idle', bass: 'running' })
+      expect(await screen.findByLabelText('drawn tab')).toHaveTextContent('guitar_1')
+
+      vi.mocked(api.getTab).mockRejectedValue(new ConnectionError())
+
+      expect(await screen.findByText('Connection lost, retrying…')).toBeInTheDocument()
+      expect(drawn()).toHaveTextContent('guitar_1')
+      expect(button('bass: running')).toBeInTheDocument()
     })
 
     it('shows why a tab failed', async () => {
