@@ -68,7 +68,10 @@ async function receive<T>(answer: Promise<T>): Promise<T> {
   }
 }
 
-async function json<T>(response: Promise<Response>): Promise<T> {
+export async function read<T>(
+  response: Promise<Response>,
+  body: (response: Response) => Promise<T>,
+): Promise<T> {
   const resolved = await receive(response)
   if (UNREACHABLE.includes(resolved.status)) {
     throw new ConnectionError()
@@ -79,7 +82,11 @@ async function json<T>(response: Promise<Response>): Promise<T> {
   if (!resolved.ok) {
     throw new Error(`Request failed: ${resolved.status}`)
   }
-  return receive(resolved.json())
+  return receive(body(resolved))
+}
+
+function json<T>(response: Promise<Response>): Promise<T> {
+  return read(response, (resolved) => resolved.json())
 }
 
 export function createHttpApi(fetcher: typeof fetch = fetch): SeparationApi {

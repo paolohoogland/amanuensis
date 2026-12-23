@@ -1,8 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ConnectionError, type Separation, type Status, type StemTab, type Tab } from './api'
+import type { LoadPlayer } from './mixer/loadPlayer'
+import type { Player } from './mixer/player'
 import { Song } from './Song'
 import { fakeApi } from './test/fakeApi'
 import { fakePlayer } from './test/fakePlayer'
@@ -72,7 +74,50 @@ describe('Song', () => {
           url: `/separations/abc/stems/${name}`,
         })),
         expect.any(AbortSignal),
+        expect.any(Function),
       )
+    })
+
+    const connectionLost = () => screen.queryByText('Connection lost, retrying…')
+
+    function renderLoading() {
+      let resolve!: (player: Player) => void
+      let reject!: (reason: Error) => void
+      const load = vi.fn<LoadPlayer>(
+        () =>
+          new Promise((ready, failed) => {
+            resolve = ready
+            reject = failed
+          }),
+      )
+      render(<Song api={fakeApi()} loadPlayer={load} separation={separation} pollIntervalMs={0} />)
+      const [, signal, onLost] = load.mock.calls[0]
+      return { signal, onLost, resolve, reject }
+    }
+
+    it('says that the connection is lost while the stems load', async () => {
+      const { onLost, resolve } = renderLoading()
+
+      act(() => onLost(true))
+      expect(connectionLost()).toBeInTheDocument()
+      expect(screen.getByText('Loading the stems')).toBeInTheDocument()
+
+      act(() => onLost(false))
+      expect(connectionLost()).not.toBeInTheDocument()
+
+      resolve(fakePlayer().player)
+      await loaded()
+    })
+
+    it('gives up on every stem when one cannot be loaded', async () => {
+      const { signal, onLost, reject } = renderLoading()
+      act(() => onLost(true))
+
+      reject(new Error('upload again'))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('upload again')
+      expect(connectionLost()).not.toBeInTheDocument()
+      expect(signal.aborted).toBe(true)
     })
 
     it('says why the stems could not be loaded', async () => {

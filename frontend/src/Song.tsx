@@ -24,11 +24,11 @@ export function Song({ api, loadPlayer, separation, pollIntervalMs }: Props) {
   const tracks = [...stems, background]
     .filter((name) => name !== null)
     .map((name) => ({ name, url: api.stemUrl(id, name) }))
-  const { player, error } = usePlayer(loadPlayer, tracks)
+  const { player, error, lost: stemsLost } = usePlayer(loadPlayer, tracks)
   const [mix, setMix] = useMix(player, stems, background)
   const [mixing, setMixing] = useState(false)
   const choices = tabStems(stems)
-  const { tabs, lost, ask } = useTabs(api, id, choices, pollIntervalMs)
+  const { tabs, lost: tabsLost, ask } = useTabs(api, id, choices, pollIntervalMs)
   const [chosen, setChosen] = useState<string | null>(null)
   const known = choices.every((stem) => tabs[stem] !== undefined)
   const started = choices.find((stem) => tabs[stem]?.status !== 'idle')
@@ -54,7 +54,7 @@ export function Song({ api, loadPlayer, separation, pollIntervalMs }: Props) {
         </button>
         {mixing && <Mixer mix={mix} onChange={setMix} />}
       </div>
-      {lost && <ConnectionLost />}
+      {(stemsLost || tabsLost) && <ConnectionLost />}
       <main>
         {choices.length === 0 && <p>This song has no guitar or bass</p>}
         {choices.length > 0 && known && !shown && <FirstTab stems={choices} onChoose={choose} />}
