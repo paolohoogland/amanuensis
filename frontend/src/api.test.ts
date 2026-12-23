@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createHttpApi, type Separation } from './api'
+import { ConnectionError, createHttpApi, type Separation } from './api'
 
 const separation: Separation = {
   id: 'abc',
@@ -38,9 +38,38 @@ describe('createHttpApi', () => {
   })
 
   it('rejects when the server answers with an error', async () => {
-    const fetcher = respondingWith({ detail: 'Unknown separation' }, 404)
+    const failure = createHttpApi(respondingWith({}, 500)).get('abc')
 
-    await expect(createHttpApi(fetcher).get('nope')).rejects.toThrow('404')
+    await expect(failure).rejects.toThrow('Request failed: 500')
+    await expect(failure).rejects.not.toBeInstanceOf(ConnectionError)
+  })
+
+  it('says to upload again when the server does not know the song', async () => {
+    const failure = createHttpApi(respondingWith({}, 404)).get('nope')
+
+    await expect(failure).rejects.toThrow(
+      'This song is no longer on the server. Please upload it again.',
+    )
+    await expect(failure).rejects.not.toBeInstanceOf(ConnectionError)
+  })
+
+  it.each([502, 503, 504])('reports a lost connection on a %s', async (status) => {
+    const failure = createHttpApi(respondingWith({}, status)).get('abc')
+
+    await expect(failure).rejects.toBeInstanceOf(ConnectionError)
+  })
+
+  it('reports a lost connection when the request does not get through', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await expect(createHttpApi(fetcher).get('abc')).rejects.toBeInstanceOf(ConnectionError)
+  })
+
+  it('reports a lost connection when the answer is cut off', async () => {
+    const body = new ReadableStream({ start: (stream) => stream.error(new TypeError('cut')) })
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(body))
+
+    await expect(createHttpApi(fetcher).get('abc')).rejects.toBeInstanceOf(ConnectionError)
   })
 
   it('builds stem urls', () => {
