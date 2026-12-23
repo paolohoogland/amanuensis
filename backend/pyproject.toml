@@ -9,11 +9,13 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "demucs>=4.1.0",
     "fastapi>=0.143.2",
+    "huggingface-hub>=2.2.0",
     "muscriptor>=0.4.0",
     "numpy>=2.4.6",
     "pretty-midi>=0.2.11.post0",
     "python-multipart>=0.0.32",
     "scipy>=1.17.1",
+    "sphn>=0.2.1",
     "uvicorn>=0.54.0",
 ]
 
@@ -48,9 +50,10 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
 strict = true
 mypy_path = "src"
 packages = ["amanuensis"]
+untyped_calls_exclude = ["demucs"]
 
 [[tool.mypy.overrides]]
-module = ["beat_this.*", "muscriptor.*", "pretty_midi.*"]
+module = ["beat_this.*", "muscriptor.*", "pretty_midi.*", "sphn.*"]
 ignore_missing_imports = true
 
 [tool.uv]

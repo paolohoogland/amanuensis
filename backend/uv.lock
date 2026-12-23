@@ -17,11 +17,13 @@ source = { editable = "." }
 dependencies = [
     { name = "demucs" },
     { name = "fastapi" },
+    { name = "huggingface-hub" },
     { name = "muscriptor" },
     { name = "numpy" },
     { name = "pretty-midi" },
     { name = "python-multipart" },
     { name = "scipy" },
+    { name = "sphn" },
     { name = "uvicorn" },
 ]
 
@@ -40,11 +42,13 @@ dev = [
 requires-dist = [
     { name = "demucs", specifier = ">=4.1.0" },
     { name = "fastapi", specifier = ">=0.143.2" },
+    { name = "huggingface-hub", specifier = ">=2.2.0" },
     { name = "muscriptor", specifier = ">=0.4.0" },
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "pretty-midi", specifier = ">=0.2.11.post0" },
     { name = "python-multipart", specifier = ">=0.0.32" },
     { name = "scipy", specifier = ">=1.17.1" },
+    { name = "sphn", specifier = ">=0.2.1" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
 
