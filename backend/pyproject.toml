@@ -12,6 +12,7 @@ dependencies = [
     "huggingface-hub>=2.2.0",
     "muscriptor>=0.4.0",
     "numpy>=2.4.6",
+    "piano-transcription-inference>=0.0.6",
     "pretty-midi>=0.2.11.post0",
     "python-multipart>=0.0.32",
     "scipy>=1.17.1",
@@ -53,7 +54,7 @@ packages = ["amanuensis"]
 untyped_calls_exclude = ["demucs"]
 
 [[tool.mypy.overrides]]
-module = ["beat_this.*", "muscriptor.*", "pretty_midi.*", "sphn.*"]
+module = ["beat_this.*", "muscriptor.*", "piano_transcription_inference.*", "pretty_midi.*", "sphn.*"]
 ignore_missing_imports = true
 
 [tool.uv]
