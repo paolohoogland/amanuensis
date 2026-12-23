@@ -1,4 +1,5 @@
-import { ConnectionError, isBusy, type Status } from './api'
+import { isBusy, type Status } from './api'
+import { retry, sleep } from './retry'
 
 type Options<T> = {
   intervalMs: number
@@ -8,40 +9,29 @@ type Options<T> = {
   onError(message: string): void
 }
 
-const LONGEST_WAIT_MS = 10_000
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
 export async function poll<T extends { status: Status }>(
   request: () => Promise<T>,
   refresh: (job: T) => Promise<T>,
   { intervalMs, signal, onUpdate, onLost, onError }: Options<T>,
 ): Promise<void> {
-  let ask = request
-  let wait = intervalMs
-  while (!signal.aborted) {
-    try {
-      const job = await ask()
-      if (signal.aborted) {
-        return
-      }
+  const retrying = { waitMs: intervalMs, signal, onLost }
+  try {
+    let job = await retry(request, retrying)
+    while (!signal.aborted) {
       onUpdate(job)
       if (!isBusy(job.status)) {
         return
       }
-      ask = () => refresh(job)
-      wait = intervalMs
-    } catch (reason) {
+      await sleep(intervalMs)
       if (signal.aborted) {
         return
       }
-      if (!(reason instanceof ConnectionError)) {
-        onError((reason as Error).message)
-        return
-      }
-      onLost()
-      wait = Math.min(wait * 2, LONGEST_WAIT_MS)
+      const last = job
+      job = await retry(() => refresh(last), retrying)
     }
-    await sleep(wait)
+  } catch (reason) {
+    if (!signal.aborted) {
+      onError((reason as Error).message)
+    }
   }
 }
