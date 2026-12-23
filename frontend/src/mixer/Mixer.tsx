@@ -1,5 +1,5 @@
 import { stemLabel } from '../stems'
-import { setVolume, toggleMute, toggleSolo, type Mix } from './mix'
+import { isAudible, setVolume, toggleMute, toggleSolo, type Mix } from './mix'
 
 type Props = {
   mix: Mix
@@ -18,7 +18,7 @@ export function Mixer({ mix, onChange }: Props) {
               <button
                 type="button"
                 aria-label={`Mute ${label}`}
-                aria-pressed={channel.muted}
+                aria-pressed={!isAudible(mix, stem)}
                 onClick={() => onChange((current) => toggleMute(current, stem))}
               >
                 M

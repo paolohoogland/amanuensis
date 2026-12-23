@@ -309,6 +309,26 @@ describe('Song', () => {
       expect(volumes).toEqual({ drums: 1, guitar_1: 1, background: 1 })
     })
 
+    it('shows every other stem as muted during a solo', async () => {
+      await openMixer()
+
+      await userEvent.click(button('Solo drums'))
+      expect(button('Mute drums')).toHaveAttribute('aria-pressed', 'false')
+      expect(button('Mute guitar 1')).toHaveAttribute('aria-pressed', 'true')
+
+      await userEvent.click(button('Solo drums'))
+      expect(button('Mute guitar 1')).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('is completely silent when every stem is muted', async () => {
+      const { volumes } = await openMixer()
+
+      await userEvent.click(button('Mute drums'))
+      await userEvent.click(button('Mute guitar 1'))
+
+      expect(volumes).toEqual({ drums: 0, guitar_1: 0, background: 0 })
+    })
+
     it('changes the volume of a stem', async () => {
       const { volumes } = await openMixer({ background: null })
 
