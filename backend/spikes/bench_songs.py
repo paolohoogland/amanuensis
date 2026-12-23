@@ -8,7 +8,7 @@ import pretty_midi
 import soundfile as sf
 import yaml
 from compare_transcribers import distort
-from evaluate_transcription import reference
+from note_scores import reference
 from scipy.signal import resample_poly
 
 from amanuensis.panning import pan_direction

@@ -5,7 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-from evaluate_transcription import score
+from note_scores import score
 
 FIELDS = (
     "how",

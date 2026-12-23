@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from evaluate_transcription import reference, score
+from note_scores import reference, score
 from scipy.signal import fftconvolve
 
 from amanuensis.adapters.demucs_separator import detect_devices

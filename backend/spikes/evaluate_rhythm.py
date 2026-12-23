@@ -8,7 +8,7 @@ from pathlib import Path
 import mir_eval
 import numpy as np
 from beat_this.inference import File2Beats
-from evaluate_transcription import reference
+from note_scores import reference
 
 from amanuensis.adapters.demucs_separator import detect_devices
 from amanuensis.adapters.muscriptor_transcriber import MuscriptorTranscriber
