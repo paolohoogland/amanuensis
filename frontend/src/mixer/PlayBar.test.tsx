@@ -75,6 +75,30 @@ describe('PlayBar', () => {
     expect(player.pause).toHaveBeenCalled()
   })
 
+  it('goes back to the start and keeps playing', async () => {
+    const { player, moveTo } = renderBar()
+    expect(screen.queryByRole('button', { name: 'Restart' })).not.toBeInTheDocument()
+
+    await userEvent.click(button('Play'))
+    moveTo(65)
+    await userEvent.click(button('Restart'))
+
+    expect(player.seek).toHaveBeenCalledWith(0)
+    expect(player.pause).not.toHaveBeenCalled()
+    expect(screen.getByText('0:00 / 2:00')).toBeInTheDocument()
+  })
+
+  it('can go back to the start while paused, until it is there', async () => {
+    const { player, moveTo } = renderBar()
+    moveTo(65)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Restart' }))
+
+    expect(player.seek).toHaveBeenCalledWith(0)
+    expect(player.play).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Restart' })).not.toBeInTheDocument()
+  })
+
   it('jumps to another position', () => {
     const { player } = renderBar()
 
