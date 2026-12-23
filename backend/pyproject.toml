@@ -7,7 +7,6 @@ authors = [
 ]
 requires-python = ">=3.11,<3.12"
 dependencies = [
-    "basic-pitch>=0.4.0",
     "demucs>=4.1.0",
     "fastapi>=0.143.2",
     "muscriptor>=0.4.0",
@@ -21,6 +20,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "librosa>=0.11.0",
+    "mir-eval>=0.8.2",
     "mypy>=1.13",
     "pytest>=8.3",
     "ruff>=0.8",
@@ -35,7 +36,6 @@ build-backend = "uv_build"
 testpaths = ["tests"]
 addopts = "-ra --strict-markers -m 'not slow'"
 markers = ["slow: loads ML models or hits the network"]
-filterwarnings = ["ignore::DeprecationWarning:audioread.*"]
 
 [tool.ruff]
 line-length = 100
@@ -50,11 +50,10 @@ mypy_path = "src"
 packages = ["amanuensis"]
 
 [[tool.mypy.overrides]]
-module = ["basic_pitch.*", "beat_this.*", "muscriptor.*", "pretty_midi.*"]
+module = ["beat_this.*", "muscriptor.*", "pretty_midi.*"]
 ignore_missing_imports = true
 
 [tool.uv]
-override-dependencies = ["resampy>=0.4.3"]
 environments = [
     "sys_platform == 'darwin' and platform_machine == 'arm64'",
     "sys_platform == 'linux' and platform_machine == 'x86_64'",
