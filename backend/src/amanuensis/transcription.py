@@ -8,16 +8,16 @@ from amanuensis.domain.note import Note
 from amanuensis.guitar_split import GUITAR
 from amanuensis.separation import SeparationService, Status
 
-GUITAR_PARTS = (f"{GUITAR}_1", f"{GUITAR}_2")
 INSTRUMENTS = {
     "bass": Instrument.BASS,
     GUITAR: Instrument.GUITAR,
-    **{part: Instrument.GUITAR for part in GUITAR_PARTS},
+    f"{GUITAR}_1": Instrument.GUITAR,
+    f"{GUITAR}_2": Instrument.GUITAR,
 }
 
 
 class Transcriber(Protocol):
-    def transcribe(self, audio: Path, instrument: Instrument, isolated: bool) -> list[Note]: ...
+    def transcribe(self, audio: Path, instrument: Instrument) -> list[Note]: ...
 
 
 @dataclass
@@ -62,7 +62,6 @@ class TranscriptionService:
             transcription.notes = self._transcriber.transcribe(
                 self._audio(separation_id, transcription.stem),
                 transcription.instrument,
-                isolated=transcription.stem in GUITAR_PARTS,
             )
             transcription.status = Status.DONE
         except Exception as error:
@@ -70,11 +69,7 @@ class TranscriptionService:
             transcription.status = Status.FAILED
 
     def _audio(self, separation_id: str, stem: str) -> Path:
-        path = (
-            self._separations.audio_path(separation_id, stem)
-            if stem in GUITAR_PARTS
-            else self._separations.source_path(separation_id)
-        )
+        path = self._separations.audio_path(separation_id, stem)
         if path is None:
             raise FileNotFoundError(f"No audio for stem {stem}")
         return path
