@@ -6,40 +6,56 @@ import { readSeparationId, writeSeparationId } from './separationUrl'
 export function useSeparation(api: SeparationApi, pollIntervalMs: number) {
   const [separation, setSeparation] = useState<Separation | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [lost, setLost] = useState(false)
   const current = useRef<AbortController | null>(null)
 
+  const show = useCallback((shown: Separation | null, reason: string | null = null) => {
+    setSeparation(shown)
+    setError(reason)
+    setLost(false)
+  }, [])
+
+  const restart = useCallback(() => {
+    current.current?.abort()
+    current.current = new AbortController()
+    return current.current.signal
+  }, [])
+
   const follow = useCallback(
-    (request: () => Promise<Separation>) => {
-      current.current?.abort()
-      const controller = new AbortController()
-      current.current = controller
+    (request: () => Promise<Separation>, signal: AbortSignal) =>
       void poll<Separation>(request, ({ id }) => api.get(id), {
         intervalMs: pollIntervalMs,
-        signal: controller.signal,
-        onUpdate: setSeparation,
-        onError: setError,
-      })
-    },
-    [api, pollIntervalMs],
+        signal,
+        onUpdate: show,
+        onLost: () => setLost(true),
+        onError: (reason) => show(null, reason),
+      }),
+    [api, pollIntervalMs, show],
   )
 
   useEffect(() => {
     const id = readSeparationId()
     if (id !== null) {
-      follow(() => api.get(id))
+      follow(() => api.get(id), restart())
     }
     return () => current.current?.abort()
-  }, [api, follow])
+  }, [api, follow, restart])
 
-  function upload(file: File) {
-    setError(null)
-    setSeparation(null)
-    follow(async () => {
+  async function upload(file: File) {
+    const signal = restart()
+    show(null)
+    try {
       const started = await api.upload(file)
-      writeSeparationId(started.id)
-      return started
-    })
+      if (!signal.aborted) {
+        writeSeparationId(started.id)
+        follow(async () => started, signal)
+      }
+    } catch (reason) {
+      if (!signal.aborted) {
+        show(null, (reason as Error).message)
+      }
+    }
   }
 
-  return { separation, error, upload }
+  return { separation, error, lost, upload }
 }

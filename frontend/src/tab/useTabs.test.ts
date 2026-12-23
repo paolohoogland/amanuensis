@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Status, StemTab } from '../api'
+import { ConnectionError, type Status, type StemTab } from '../api'
 import { fakeApi } from '../test/fakeApi'
 import { useTabs } from './useTabs'
 
@@ -56,6 +56,31 @@ describe('useTabs', () => {
         error: 'Request failed: 404',
       }),
     )
+  })
+
+  it('says when the connection is lost, and when every tab is back', async () => {
+    const { api, result, statuses } = setup({ guitar_1: ['done'], bass: ['running'] })
+    await waitFor(() => expect(statuses()).toEqual({ guitar_1: 'done', bass: 'running' }))
+    expect(result.current.lost).toBe(false)
+
+    vi.mocked(api.getTab).mockRejectedValue(new ConnectionError())
+    await waitFor(() => expect(result.current.lost).toBe(true))
+    expect(statuses()).toEqual({ guitar_1: 'done', bass: 'running' })
+
+    vi.mocked(api.getTab).mockResolvedValue(stemTab('bass', 'done'))
+    await waitFor(() => expect(statuses().bass).toBe('done'))
+    expect(result.current.lost).toBe(false)
+  })
+
+  it('stops saying so when a tab turns out to be gone', async () => {
+    const { api, result, statuses } = setup({ bass: ['running'] })
+    vi.mocked(api.getTab)
+      .mockRejectedValueOnce(new ConnectionError())
+      .mockRejectedValue(new Error('upload again'))
+
+    await waitFor(() => expect(statuses()).toEqual({ bass: 'failed' }))
+    expect(result.current.tabs.bass?.error).toBe('upload again')
+    expect(result.current.lost).toBe(false)
   })
 
   it('stops asking when the song goes away', async () => {
