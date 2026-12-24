@@ -36,6 +36,38 @@ def test_leaves_a_silent_guitar_silent(quiet: int) -> None:
     assert level(parts[quiet]) < level(alone) - 40
 
 
+def with_strum_noise(guitar: np.ndarray) -> np.ndarray:
+    noise = np.random.default_rng(9).normal(scale=0.3, size=guitar.shape)
+    return np.asarray(guitar * (1 + noise), dtype=np.float32)
+
+
+@pytest.mark.parametrize("resting", [0, 1])
+def test_a_resting_guitar_gets_no_leftovers(resting: int) -> None:
+    alone = with_strum_noise([SECOND, FIRST][resting])
+
+    parts = unmix_guitars(alone, RATE, LOW, HIGH)
+
+    assert level(parts[resting]) < level(alone) - 40
+    assert level((sum(parts) - alone)[STEADY]) < level(alone) - 60
+
+
+def test_a_guitar_is_heard_again_after_its_rest() -> None:
+    song = np.concatenate([with_strum_noise(FIRST), FIRST + SECOND])
+
+    _, second = unmix_guitars(song, RATE, LOW, HIGH)
+
+    assert level(second[: len(FIRST) - RATE]) < level(FIRST) - 40
+    assert level(second[len(FIRST) + RATE :]) > level(SECOND[RATE:]) - 1
+
+
+def test_a_quiet_guitar_is_not_a_resting_guitar() -> None:
+    quiet = 0.3 * SECOND
+
+    _, second = unmix_guitars(FIRST + quiet, RATE, LOW, HIGH)
+
+    assert level(second) == pytest.approx(level(quiet), abs=2)
+
+
 def test_long_songs_have_no_seams_between_blocks() -> None:
     mix = FIRST + SECOND
 

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.ndimage import uniform_filter
+from scipy.ndimage import uniform_filter, uniform_filter1d
 
 from amanuensis.panning import HOP, pan_direction, stereo_spectrum
 
@@ -11,6 +11,9 @@ WIDTH = 0.02
 ROUNDS = 6
 NEIGHBOURS = 3
 LEAK = 0.1
+RESTING = 10**-2.1
+REST = 1.0
+STEP = 0.01
 FLOOR = 1e-9
 
 
@@ -75,7 +78,7 @@ def unmix_guitars(
         for guitar, part in zip((first, second), parts, strict=True):
             piece = part[start - begin :][:block]
             guitar[start : start + len(piece)] = piece
-    return first, second
+    return _return_rests(first, second, rate)
 
 
 def _unmix_block(signal: np.ndarray, rate: int, spreads: tuple[Spread, Spread]) -> list[np.ndarray]:
@@ -112,8 +115,38 @@ def _refine(
 
 def _return_leaks(first: np.ndarray, second: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     first_level, second_level = (_smooth(_energy(part)) + FLOOR for part in (first, second))
-    first_kept = first_level / (first_level + LEAK * second_level)
-    second_kept = second_level / (second_level + LEAK * first_level)
+    return _share_out(
+        first,
+        second,
+        first_level / (first_level + LEAK * second_level),
+        second_level / (second_level + LEAK * first_level),
+    )
+
+
+def _return_rests(
+    first: np.ndarray, second: np.ndarray, rate: int
+) -> tuple[np.ndarray, np.ndarray]:
+    step = round(STEP * rate)
+    first_level, second_level = (_loudness(part, step) for part in (first, second))
+    moments = (np.arange(len(first_level)) + 0.5) * step
+
+    def playing(own: np.ndarray, other: np.ndarray) -> np.ndarray:
+        kept = own**2 / (own**2 + (RESTING * other) ** 2)
+        return np.interp(np.arange(len(first)), moments, kept).astype(np.float32)[:, None]
+
+    return _share_out(
+        first, second, playing(first_level, second_level), playing(second_level, first_level)
+    )
+
+
+def _loudness(sound: np.ndarray, step: int) -> np.ndarray:
+    energy = np.add.reduceat((sound**2).sum(axis=1), np.arange(0, len(sound), step))
+    return np.asarray(uniform_filter1d(energy, round(REST / STEP)) + FLOOR)
+
+
+def _share_out(
+    first: np.ndarray, second: np.ndarray, first_kept: np.ndarray, second_kept: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
     return (
         first_kept * first + (1 - second_kept) * second,
         second_kept * second + (1 - first_kept) * first,
