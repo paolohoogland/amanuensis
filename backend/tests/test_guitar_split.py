@@ -45,6 +45,17 @@ def test_keeps_the_whole_sound_of_both_guitars() -> None:
     assert np.allclose((split[0] + split[1])[steady], TWO_GUITARS[steady], atol=1e-3)
 
 
+def test_keeps_the_whole_sound_where_both_guitars_overlap() -> None:
+    first, second = np.random.default_rng(0).normal(scale=0.1, size=(2, RATE))
+    overlapping = panned(first, 1.0, 0.2) + panned(second, 0.2, 1.0)
+
+    split = split_by_panning(overlapping, RATE)
+
+    assert split is not None
+    steady = slice(WINDOW, -WINDOW)
+    assert np.allclose((split[0] + split[1])[steady], overlapping[steady], atol=1e-3)
+
+
 def test_a_guitar_playing_alone_does_not_leak_into_the_other() -> None:
     alone = panned(tone(220), 1.0, 0.5)
     together = alone + panned(tone(330), 0.4, 1.0)

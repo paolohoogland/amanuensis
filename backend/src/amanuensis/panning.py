@@ -34,7 +34,7 @@ class StereoSpectrum:
         )
 
     def rebuild(self, weight: np.ndarray) -> np.ndarray:
-        return self._signal(self.left * weight, self.right * weight)
+        return self.signal(self.left * weight, self.right * weight)
 
     def unmix(self, low: float, high: float) -> tuple[np.ndarray, np.ndarray]:
         directions = np.array([pan_direction(low), pan_direction(high)])
@@ -42,12 +42,12 @@ class StereoSpectrum:
         energies = np.abs(sources) ** 2
         cleaned = sources * energies / (energies.sum(axis=0) + SILENCE)
         first, second = (
-            self._signal(source * left, source * right)
+            self.signal(source * left, source * right)
             for source, (left, right) in zip(cleaned, directions, strict=True)
         )
         return first, second
 
-    def _signal(self, left: np.ndarray, right: np.ndarray) -> np.ndarray:
+    def signal(self, left: np.ndarray, right: np.ndarray) -> np.ndarray:
         channels = [self.transform.istft(channel, k1=self.length) for channel in (left, right)]
         return np.stack(channels, axis=1).astype(np.float32)
 
