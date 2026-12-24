@@ -2,25 +2,11 @@ import numpy as np
 import pytest
 
 from amanuensis.guitar_unmix import unmix_guitars
-from amanuensis.panning import HOP, WINDOW, pan_direction
+from amanuensis.panning import HOP, WINDOW
+from tests.strums import RATE, level, placed, strums
 
-RATE = 44100
 LOW, HIGH = -0.4, 0.5
 STEADY = slice(WINDOW, -WINDOW)
-
-
-def strums(seed: int, seconds: float = 2.0) -> np.ndarray:
-    noise = np.random.default_rng(seed).standard_normal(int(RATE * seconds))
-    time = np.arange(len(noise)) / RATE
-    return np.asarray(0.1 * noise * np.exp(-8 * (time % 0.5)), dtype=np.float32)
-
-
-def placed(signal: np.ndarray, pan: float) -> np.ndarray:
-    return np.asarray(signal[:, None] * pan_direction(pan), dtype=np.float32)
-
-
-def level(signal: np.ndarray) -> float:
-    return float(10 * np.log10(np.mean(signal**2) + 1e-20))
 
 
 FIRST, SECOND = placed(strums(1), LOW), placed(strums(2), HIGH)
