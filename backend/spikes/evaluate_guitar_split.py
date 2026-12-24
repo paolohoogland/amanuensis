@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from assign_guitars import pan_clusters
 from note_scores import reference, score
 from scipy.signal import fftconvolve
 
@@ -13,7 +14,7 @@ from amanuensis.adapters.muscriptor_transcriber import MuscriptorTranscriber
 from amanuensis.device import resolve_device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.guitar_split import split_by_panning
-from amanuensis.panning import pan_clusters, pan_direction, stereo_spectrum
+from amanuensis.panning import pan_direction, stereo_spectrum
 
 PANS = (-0.33, 0.43)
 SECONDS = 20

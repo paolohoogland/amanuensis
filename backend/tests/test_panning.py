@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from amanuensis.panning import pan_clusters, stereo_spectrum
+from amanuensis.panning import stereo_spectrum
 
 RATE = 44100
 
@@ -39,26 +39,3 @@ def test_exposes_frame_times_and_bin_frequencies() -> None:
     assert spectrum.frequencies.shape[0] == spectrum.energy().shape[0]
     assert spectrum.times.shape[0] == spectrum.energy().shape[1]
     assert spectrum.times[0] <= 0 < spectrum.times[-1]
-
-
-def test_finds_the_centers_of_two_pan_groups() -> None:
-    values = np.array([-0.6, -0.5, -0.4, 0.4, 0.5, 0.6])
-
-    low, high = pan_clusters(values, np.ones_like(values))
-
-    assert low == pytest.approx(-0.5)
-    assert high == pytest.approx(0.5)
-
-
-def test_weights_pull_a_cluster_center() -> None:
-    values = np.array([-0.6, -0.4, 0.5])
-
-    low, _ = pan_clusters(values, np.array([3.0, 1.0, 1.0]))
-
-    assert low == pytest.approx(-0.55)
-
-
-def test_a_single_pan_position_gives_one_cluster() -> None:
-    low, high = pan_clusters(np.full(5, 0.2), np.ones(5))
-
-    assert low == high

@@ -62,14 +62,3 @@ def stereo_spectrum(signal: np.ndarray, rate: int) -> StereoSpectrum:
 def pan_direction(pan: float) -> np.ndarray:
     direction = np.array([1 - pan, 1 + pan])
     return np.asarray(direction / np.linalg.norm(direction))
-
-
-def pan_clusters(values: np.ndarray, weights: np.ndarray) -> tuple[float, float]:
-    low, high = (float(value) for value in np.quantile(values, [0.25, 0.75]))
-    for _ in range(50):
-        below = values < (low + high) / 2
-        if below.all() or not below.any():
-            return low, low
-        low = float(np.average(values[below], weights=weights[below]))
-        high = float(np.average(values[~below], weights=weights[~below]))
-    return low, high

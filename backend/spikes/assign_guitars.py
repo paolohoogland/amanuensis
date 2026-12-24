@@ -7,10 +7,21 @@ from scipy.signal import ShortTimeFFT
 from scipy.signal.windows import hann
 
 from amanuensis.audio_io import read_wav, write_wav
-from amanuensis.panning import HOP, WINDOW, pan_clusters
+from amanuensis.panning import HOP, WINDOW
 
 HARMONICS = 4
 UNCERTAIN = 0.1
+
+
+def pan_clusters(values: np.ndarray, weights: np.ndarray) -> tuple[float, float]:
+    low, high = (float(value) for value in np.quantile(values, [0.25, 0.75]))
+    for _ in range(50):
+        below = values < (low + high) / 2
+        if below.all() or not below.any():
+            return low, low
+        low = float(np.average(values[below], weights=weights[below]))
+        high = float(np.average(values[~below], weights=weights[~below]))
+    return low, high
 
 
 def note_bins(frequencies: np.ndarray, pitch: int) -> np.ndarray:
