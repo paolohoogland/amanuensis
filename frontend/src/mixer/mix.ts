@@ -10,7 +10,7 @@ export function createMix(stems: string[]): Mix {
   return Object.fromEntries(stems.map((stem) => [stem, { muted: false, soloed: false, volume: 1 }]))
 }
 
-export function anySoloed(mix: Mix): boolean {
+function anySoloed(mix: Mix): boolean {
   return Object.values(mix).some((channel) => channel.soloed)
 }
 
@@ -18,8 +18,13 @@ export function isAudible(mix: Mix, stem: string): boolean {
   return anySoloed(mix) ? mix[stem].soloed : !mix[stem].muted
 }
 
+export function isBackgroundAudible(mix: Mix): boolean {
+  return !anySoloed(mix) && Object.keys(mix).some((stem) => isAudible(mix, stem))
+}
+
 export function toggleMute(mix: Mix, stem: string): Mix {
-  return update(mix, stem, { muted: !mix[stem].muted })
+  const audible = isAudible(mix, stem)
+  return update(mix, stem, { muted: audible, soloed: anySoloed(mix) && !audible })
 }
 
 export function toggleSolo(mix: Mix, stem: string): Mix {

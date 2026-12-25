@@ -160,7 +160,7 @@ def test_only_the_tab_that_is_asked_for_is_written(tmp_path: Path) -> None:
     assert studio.tab(song, "bass")["status"] == "done"
     assert studio.tab(song, "guitar")["status"] == "idle"
     assert studio.ask(song, "bass")["status"] == "done"
-    assert [instrument for _, instrument, _ in transcriber.calls] == [Instrument.BASS]
+    assert [instrument for _, instrument in transcriber.calls] == [Instrument.BASS]
 
 
 def test_beats_are_tracked_once_on_the_whole_song(tmp_path: Path) -> None:

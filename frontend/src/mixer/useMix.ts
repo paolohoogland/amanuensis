@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { anySoloed, createMix, isAudible } from './mix'
+import { createMix, isAudible, isBackgroundAudible } from './mix'
 import type { Player } from './player'
 
 export function useMix(player: Player | null, stems: string[], background: string | null) {
@@ -13,7 +13,7 @@ export function useMix(player: Player | null, stems: string[], background: strin
       player.setVolume(stem, isAudible(mix, stem) ? volume : 0)
     }
     if (background !== null) {
-      player.setVolume(background, anySoloed(mix) ? 0 : 1)
+      player.setVolume(background, isBackgroundAudible(mix) ? 1 : 0)
     }
   }, [player, mix, background])
 

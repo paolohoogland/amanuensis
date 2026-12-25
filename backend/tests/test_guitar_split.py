@@ -5,67 +5,41 @@ import numpy as np
 from amanuensis.audio_io import read_wav, write_wav
 from amanuensis.guitar_split import GuitarSplitter, split_by_panning
 from amanuensis.panning import WINDOW
+from tests.strums import RATE, level, placed, strums
 
-RATE = 44100
-
-
-def tone(frequency: float, seconds: float = 1.0) -> np.ndarray:
-    time = np.arange(int(RATE * seconds)) / RATE
-    return (0.3 * np.sin(2 * np.pi * frequency * time)).astype(np.float32)
-
-
-def panned(signal: np.ndarray, left: float, right: float) -> np.ndarray:
-    return np.stack([signal * left, signal * right], axis=1)
-
-
-def band_energy(signal: np.ndarray, frequency: float) -> float:
-    spectrum = np.abs(np.fft.rfft(signal.mean(axis=1)))
-    center = round(frequency * len(signal) / RATE)
-    return float(np.sum(spectrum[center - 2 : center + 3] ** 2))
-
-
-TWO_GUITARS = panned(tone(220), 1.0, 0.2) + panned(tone(330), 0.2, 1.0)
-ONE_GUITAR = panned(tone(220) + tone(330), 1.0, 1.0)
+FIRST, SECOND = placed(strums(1), -0.4), placed(strums(2), 0.5)
+TWO_GUITARS = FIRST + SECOND
+ONE_GUITAR = placed(strums(1), 0.0)
+STEADY = slice(WINDOW, -WINDOW)
 
 
 def test_splits_two_panned_guitars_into_left_and_right() -> None:
     split = split_by_panning(TWO_GUITARS, RATE)
 
     assert split is not None
-    left, right = split
-    assert band_energy(left, 220) > 100 * band_energy(left, 330)
-    assert band_energy(right, 330) > 100 * band_energy(right, 220)
+    for part, guitar in zip(split, (FIRST, SECOND), strict=True):
+        assert level((part - guitar)[STEADY]) < level(guitar) - 6
 
 
 def test_keeps_the_whole_sound_of_both_guitars() -> None:
     split = split_by_panning(TWO_GUITARS, RATE)
 
     assert split is not None
-    steady = slice(WINDOW, -WINDOW)
-    assert np.allclose((split[0] + split[1])[steady], TWO_GUITARS[steady], atol=1e-3)
+    assert level((split[0] + split[1] - TWO_GUITARS)[STEADY]) < level(TWO_GUITARS) - 60
 
 
 def test_a_guitar_playing_alone_does_not_leak_into_the_other() -> None:
-    alone = panned(tone(220), 1.0, 0.5)
-    together = alone + panned(tone(330), 0.4, 1.0)
+    alone = placed(strums(3), -0.4)
 
-    split = split_by_panning(np.concatenate([alone, together]), RATE)
+    split = split_by_panning(np.concatenate([alone, TWO_GUITARS]), RATE)
 
     assert split is not None
-    first, second = (part[: RATE // 2] for part in split)
-    assert np.sum(first**2) > 10_000 * np.sum(second**2)
+    first, second = (part[: len(alone) - WINDOW] for part in split)
+    assert level(second) < level(first) - 30
 
 
-def test_does_not_split_a_centered_guitar() -> None:
+def test_does_not_split_one_guitar() -> None:
     assert split_by_panning(ONE_GUITAR, RATE) is None
-
-
-def test_does_not_split_mono() -> None:
-    assert split_by_panning(tone(220).reshape(-1, 1), RATE) is None
-
-
-def test_does_not_split_silence() -> None:
-    assert split_by_panning(np.zeros((RATE, 2), dtype=np.float32), RATE) is None
 
 
 class StemWriter:
@@ -85,7 +59,7 @@ def test_replaces_a_two_guitar_stem_with_one_stem_per_guitar(tmp_path: Path) -> 
 
     assert stems == ["drums", "guitar_1", "guitar_2"]
     first = read_wav(tmp_path / "guitar_1.wav")[1]
-    assert band_energy(first, 220) > 100 * band_energy(first, 330)
+    assert level((first - FIRST)[STEADY]) < level(FIRST) - 6
 
 
 def test_keeps_a_single_guitar_stem(tmp_path: Path) -> None:

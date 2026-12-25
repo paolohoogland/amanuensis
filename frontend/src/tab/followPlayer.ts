@@ -7,14 +7,12 @@ export function followPlayer(tab: AlphaTabApi, player: Player): () => void {
     playbackRate: 1,
     masterVolume: 1,
     seekTo(time) {
-      if (!following) {
-        void player.seek(time / 1000)
-      }
+      wanted = time
     },
     play: () => {},
     pause: () => {},
   }
-  let following = false
+  let wanted: number | null = null
   let playing = false
   let position: number | null = null
 
@@ -40,12 +38,19 @@ export function followPlayer(tab: AlphaTabApi, player: Player): () => void {
     }
   }
 
+  const forgetClicks = tab.beatMouseUp.on((beat) => {
+    if (beat && wanted !== null) {
+      void player.seek(wanted / 1000)
+    }
+  })
+
   function nextFrame() {
-    following = true
     follow()
-    following = false
     frame = requestAnimationFrame(nextFrame)
   }
   let frame = requestAnimationFrame(nextFrame)
-  return () => cancelAnimationFrame(frame)
+  return () => {
+    forgetClicks()
+    cancelAnimationFrame(frame)
+  }
 }

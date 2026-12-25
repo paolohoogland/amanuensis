@@ -47,6 +47,11 @@ export function PlayBar({ player, error }: Props) {
       <button type="button" disabled={player === null} onClick={togglePlayback}>
         {playing ? 'Pause' : 'Play'}
       </button>
+      {(playing || position > 0) && (
+        <button type="button" onClick={() => seek(0)}>
+          Restart
+        </button>
+      )}
       <input
         type="range"
         aria-label="Position"

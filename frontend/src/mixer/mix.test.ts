@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { anySoloed, createMix, isAudible, setVolume, toggleMute, toggleSolo } from './mix'
+import {
+  createMix,
+  isAudible,
+  isBackgroundAudible,
+  setVolume,
+  toggleMute,
+  toggleSolo,
+} from './mix'
 
 const stems = ['drums', 'bass', 'guitar']
 
@@ -46,9 +53,30 @@ describe('mix', () => {
     expect(isAudible(mix, 'guitar')).toBe(false)
   })
 
-  it('knows when any stem is soloed', () => {
-    expect(anySoloed(createMix(stems))).toBe(false)
-    expect(anySoloed(toggleSolo(createMix(stems), 'bass'))).toBe(true)
+  it('brings a stem back next to the solo when it is unmuted', () => {
+    const mix = toggleMute(toggleSolo(createMix(stems), 'drums'), 'bass')
+
+    expect(stems.filter((stem) => isAudible(mix, stem))).toEqual(['drums', 'bass'])
+  })
+
+  it('ends the solo of a stem that is muted', () => {
+    const mix = toggleMute(toggleSolo(createMix(stems), 'drums'), 'drums')
+
+    expect(stems.filter((stem) => isAudible(mix, stem))).toEqual(['bass', 'guitar'])
+  })
+
+  it('plays the background along with the stems, but not with a solo', () => {
+    const mix = createMix(stems)
+
+    expect(isBackgroundAudible(mix)).toBe(true)
+    expect(isBackgroundAudible(toggleMute(mix, 'guitar'))).toBe(true)
+    expect(isBackgroundAudible(toggleSolo(mix, 'bass'))).toBe(false)
+  })
+
+  it('silences the background when every stem is muted', () => {
+    const muted = stems.reduce(toggleMute, createMix(stems))
+
+    expect(isBackgroundAudible(muted)).toBe(false)
   })
 
   it('keeps volume between 0 and 1', () => {

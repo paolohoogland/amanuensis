@@ -6,10 +6,9 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from evaluate_transcription import reference, score
+from note_scores import reference, score
 from scipy.signal import butter, resample_poly, sosfilt
 
-from amanuensis.adapters.basic_pitch_transcriber import BasicPitchTranscriber
 from amanuensis.adapters.demucs_separator import detect_devices
 from amanuensis.adapters.muscriptor_transcriber import MuscriptorTranscriber
 from amanuensis.device import resolve_device
@@ -39,10 +38,8 @@ def main() -> None:
     audio = sorted((args.guitarset_dir / "audio").glob("*_mic.wav"))[: args.limit]
     with zipfile.ZipFile(args.guitarset_dir / "annotation.zip") as annotations:
         truths = {path: reference(annotations, path.stem.removesuffix("_mic")) for path in audio}
-    basic_pitch = BasicPitchTranscriber()
     muscriptor = MuscriptorTranscriber(resolve_device(detect_devices()))
     transcribers: dict[str, Callable[[Path], Notes]] = {
-        "basic-pitch": lambda path: plain(basic_pitch.transcribe(path, Instrument.GUITAR)),
         "muscriptor": lambda path: plain(
             muscriptor.transcribe(path, Instrument.GUITAR, isolated=False)
         ),

@@ -8,10 +8,26 @@ function setup() {
     handler: undefined as synth.IExternalMediaHandler | undefined,
     updatePosition: vi.fn(),
   }
-  const tab = { isReadyForPlayback: true, player: { output }, play: vi.fn(), pause: vi.fn() }
+  let released: ((beat: object | null) => void) | undefined
+  const tab = {
+    isReadyForPlayback: true,
+    player: { output },
+    play: vi.fn(),
+    pause: vi.fn(),
+    beatMouseUp: {
+      on(listener: typeof released) {
+        released = listener
+        return () => (released = undefined)
+      },
+    },
+  }
+  const click = (time: number) => {
+    output.handler?.seekTo(time)
+    released?.({})
+  }
   const { player, moveTo } = fakePlayer(120)
   const stop = followPlayer(tab as unknown as AlphaTabApi, player)
-  return { tab, output, player, moveTo, stop }
+  return { tab, output, player, moveTo, stop, click, clickBesideTheNotes: () => released?.(null) }
 }
 
 const nextFrame = () => vi.advanceTimersToNextFrame()
@@ -57,10 +73,10 @@ describe('followPlayer', () => {
   })
 
   it('jumps in the song when a note is clicked', () => {
-    const { output, player } = setup()
+    const { output, player, click } = setup()
     nextFrame()
 
-    output.handler!.seekTo(30_000)
+    click(30_000)
 
     expect(player.seek).toHaveBeenCalledWith(30)
     expect(output.handler!.backingTrackDuration).toBe(120_000)
@@ -74,6 +90,26 @@ describe('followPlayer', () => {
     nextFrame()
 
     expect(output.updatePosition).toHaveBeenCalledWith(120_000)
+    expect(player.seek).not.toHaveBeenCalled()
+  })
+
+  it('keeps the song where it is when the tab goes back to its start by itself', () => {
+    const { output, player, clickBesideTheNotes } = setup()
+    nextFrame()
+
+    output.handler!.seekTo(0)
+    clickBesideTheNotes()
+
+    expect(player.seek).not.toHaveBeenCalled()
+  })
+
+  it('ignores a click on a tab that is not ready', () => {
+    const { tab, player, click } = setup()
+    tab.isReadyForPlayback = false
+    nextFrame()
+
+    click(30_000)
+
     expect(player.seek).not.toHaveBeenCalled()
   })
 
@@ -101,14 +137,16 @@ describe('followPlayer', () => {
   })
 
   it('lets go of the player when stopped', () => {
-    const { output, moveTo, stop } = setup()
+    const { output, player, moveTo, stop, click } = setup()
     nextFrame()
     output.updatePosition.mockClear()
 
     stop()
     moveTo(5)
     nextFrame()
+    click(30_000)
 
     expect(output.updatePosition).not.toHaveBeenCalled()
+    expect(player.seek).not.toHaveBeenCalled()
   })
 })

@@ -32,15 +32,9 @@ def transcribe(service: TranscriptionService, song: str, stem: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("stem", "call"),
-    [
-        ("guitar_2", ("guitar_2", Instrument.GUITAR, True)),
-        ("bass", ("input", Instrument.BASS, False)),
-    ],
+    ("stem", "instrument"), [("guitar_2", Instrument.GUITAR), ("bass", Instrument.BASS)]
 )
-def test_split_guitars_are_heard_alone_and_the_bass_in_the_song(
-    tmp_path: Path, stem: str, call: tuple[str, Instrument, bool]
-) -> None:
+def test_every_stem_is_heard_alone(tmp_path: Path, stem: str, instrument: Instrument) -> None:
     transcriber = FakeTranscriber(NOTES)
     service, song = service_for(transcriber, tmp_path)
 
@@ -48,8 +42,8 @@ def test_split_guitars_are_heard_alone_and_the_bass_in_the_song(
 
     transcription = service.get(song, stem)
     assert transcription is not None
-    assert (transcription.status, transcription.notes) == (Status.DONE, NOTES[call[1]])
-    assert transcriber.calls == [call]
+    assert (transcription.status, transcription.notes) == (Status.DONE, NOTES[instrument])
+    assert transcriber.calls == [(stem, instrument)]
 
 
 def test_a_stem_is_transcribed_only_once(tmp_path: Path) -> None:
@@ -85,12 +79,12 @@ def test_stems_are_transcribed_one_at_a_time(tmp_path: Path) -> None:
         running = 0
         most = 0
 
-        def transcribe(self, audio: Path, instrument: Instrument, isolated: bool) -> list[Note]:
+        def transcribe(self, audio: Path, instrument: Instrument) -> list[Note]:
             self.running += 1
             self.most = max(self.most, self.running)
             sleep(0.05)
             self.running -= 1
-            return super().transcribe(audio, instrument, isolated)
+            return super().transcribe(audio, instrument)
 
     transcriber = BusyTranscriber(NOTES)
     service, song = service_for(transcriber, tmp_path)

@@ -3,27 +3,16 @@ from pathlib import Path
 import numpy as np
 
 from amanuensis.audio_io import read_wav, write_wav
-from amanuensis.panning import pan_clusters, stereo_spectrum
+from amanuensis.guitar_places import find_guitars
+from amanuensis.guitar_unmix import unmix_guitars
 from amanuensis.separation import Separator
 
-MIN_SPREAD = 0.4
 GUITAR = "guitar"
 
 
-def split_by_panning(
-    signal: np.ndarray, rate: int, min_spread: float = MIN_SPREAD
-) -> tuple[np.ndarray, np.ndarray] | None:
-    if signal.shape[1] != 2:
-        return None
-    spectrum = stereo_spectrum(signal, rate)
-    energy, pan = spectrum.energy(), spectrum.pan()
-    loud = energy > np.quantile(energy, 0.5)
-    if not loud.any():
-        return None
-    low, high = pan_clusters(pan[loud], energy[loud])
-    if high - low < min_spread:
-        return None
-    return spectrum.unmix(low, high)
+def split_by_panning(signal: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray] | None:
+    places = find_guitars(signal, rate)
+    return None if places is None else unmix_guitars(signal, rate, *places)
 
 
 class GuitarSplitter:
