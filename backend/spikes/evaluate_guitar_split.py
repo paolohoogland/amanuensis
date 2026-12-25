@@ -10,7 +10,7 @@ from note_scores import reference, score
 from scipy.signal import fftconvolve
 
 from amanuensis.adapters.demucs_separator import detect_devices
-from amanuensis.adapters.muscriptor_transcriber import MuscriptorTranscriber
+from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
 from amanuensis.device import resolve_device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.guitar_split import split_by_panning
@@ -54,7 +54,7 @@ def main() -> None:
         path.name.removesuffix("_comp_mic.wav")
         for path in (args.guitarset_dir / "audio").glob("*_comp_mic.wav")
     )[: args.limit]
-    transcriber = MuscriptorTranscriber(resolve_device(detect_devices()))
+    transcriber = SpecialistTranscriber(resolve_device(detect_devices()))
     noise = np.random.default_rng(0)
     scores: dict[str, list[list[tuple[float, float, float]]]] = {}
     with (
@@ -82,16 +82,15 @@ def main() -> None:
             unmixed = split_by_panning(mix, rate)
             assert unmixed is not None
             variants = {
-                "pan mask (before)": (pan_mask(mix, rate), False),
-                "unmix": (unmixed, False),
-                "unmix + guitar hint (app)": (unmixed, True),
+                "pan mask (before)": pan_mask(mix, rate),
+                "unmix (app)": unmixed,
             }
-            for name, (parts, isolated) in variants.items():
+            for name, parts in variants.items():
                 results = []
                 for index, (part, truth) in enumerate(zip(parts, truths, strict=True)):
                     path = Path(folder) / f"{piece}_{name}_{index}.wav"
                     sf.write(path, part, rate)
-                    notes = transcriber.transcribe(path, Instrument.GUITAR, isolated=isolated)
+                    notes = transcriber.transcribe(path, Instrument.GUITAR)
                     guess = [(n.start, n.end, n.pitch.midi) for n in notes]
                     results.append(score(truth, guess, offsets=False))
                 scores.setdefault(name, []).append(results)

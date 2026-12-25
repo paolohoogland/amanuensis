@@ -1,5 +1,6 @@
 from io import BytesIO
 from pathlib import Path
+from threading import Thread
 
 from amanuensis.separation import SeparationService
 from tests.fakes import FakeSeparator
@@ -56,3 +57,56 @@ def test_has_no_original_song_for_unknown_separations(tmp_path: Path) -> None:
     service, _ = separated(tmp_path, {"guitar": 0.5})
 
     assert service.source_path("nope") is None
+
+
+def songs_on_disk(data_dir: Path) -> set[str]:
+    return {folder.name for folder in (data_dir / "separations").iterdir()}
+
+
+def test_keeps_only_the_newest_songs(tmp_path: Path) -> None:
+    service = SeparationService(FakeSeparator(), tmp_path, kept=2)
+    ids = []
+    for _ in range(3):
+        ids.append(service.submit("song.mp3", BytesIO(b"song")).id)
+        service.run(ids[-1])
+
+    assert service.get(ids[0]) is None
+    assert service.get(ids[1]) is not None
+    assert songs_on_disk(tmp_path) == set(ids[1:])
+
+
+def test_never_deletes_a_song_that_is_not_separated_yet(tmp_path: Path) -> None:
+    service = SeparationService(FakeSeparator(), tmp_path, kept=1)
+    waiting = service.submit("song.mp3", BytesIO(b"song")).id
+
+    newest = service.submit("song.mp3", BytesIO(b"song")).id
+    service.run(waiting)
+
+    assert service.audio_path(waiting, "guitar") is not None
+    assert songs_on_disk(tmp_path) == {waiting, newest}
+
+
+def test_deletes_songs_left_by_an_earlier_run(tmp_path: Path) -> None:
+    separated(tmp_path, {"guitar": 0.5})
+
+    _, newest = separated(tmp_path, {"guitar": 0.5})
+
+    assert songs_on_disk(tmp_path) == {newest}
+
+
+def test_keeps_a_song_that_is_still_being_uploaded(tmp_path: Path) -> None:
+    service = SeparationService(FakeSeparator(), tmp_path)
+    other = Thread(target=lambda: service.submit("song.mp3", BytesIO(b"song")))
+
+    class SlowUpload(BytesIO):
+        def read(self, size: int | None = -1) -> bytes:
+            if other.ident is None:
+                other.start()
+                other.join(timeout=0.2)
+            return super().read(size)
+
+    slow = service.submit("song.mp3", SlowUpload(b"song")).id
+    other.join()
+
+    assert slow in songs_on_disk(tmp_path)
+    assert len(songs_on_disk(tmp_path)) == 2

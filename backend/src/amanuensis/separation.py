@@ -3,6 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
+from threading import Lock
 from typing import BinaryIO, Protocol
 from uuid import uuid4
 
@@ -24,6 +25,9 @@ class Status(StrEnum):
     FAILED = "failed"
 
 
+UNFINISHED = (Status.QUEUED, Status.RUNNING)
+
+
 @dataclass
 class Separation:
     id: str
@@ -40,20 +44,25 @@ class SeparationService:
         data_dir: Path,
         new_id: Callable[[], str] = lambda: uuid4().hex,
         silence_threshold_db: float = -30.0,
+        kept: int = 5,
     ) -> None:
         self._separator = separator
         self._root = data_dir / "separations"
         self._new_id = new_id
         self._silence_threshold_db = silence_threshold_db
+        self._kept = kept
         self._separations: dict[str, Separation] = {}
+        self._one_at_a_time = Lock()
 
     def submit(self, filename: str, content: BinaryIO) -> Separation:
         separation = Separation(self._new_id())
         folder = self._root / separation.id
-        folder.mkdir(parents=True)
-        with (folder / f"input{Path(filename).suffix.lower()}").open("wb") as source:
-            shutil.copyfileobj(content, source)
-        self._separations[separation.id] = separation
+        with self._one_at_a_time:
+            folder.mkdir(parents=True)
+            with (folder / f"input{Path(filename).suffix.lower()}").open("wb") as source:
+                shutil.copyfileobj(content, source)
+            self._separations[separation.id] = separation
+            self._delete_old_songs()
         return separation
 
     def run(self, separation_id: str) -> None:
@@ -90,6 +99,17 @@ class SeparationService:
             return None
         path = self._stem_file(separation_id, stem)
         return path if path.exists() else None
+
+    def _delete_old_songs(self) -> None:
+        newest = list(self._separations)[-self._kept :]
+        self._separations = {
+            name: separation
+            for name, separation in self._separations.items()
+            if name in newest or separation.status in UNFINISHED
+        }
+        for folder in self._root.iterdir():
+            if folder.is_dir() and folder.name not in self._separations:
+                shutil.rmtree(folder, ignore_errors=True)
 
     def _mix_background(self, separation: Separation, hidden: list[str]) -> None:
         if not hidden:

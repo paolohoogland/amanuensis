@@ -3,7 +3,7 @@ from pathlib import Path
 
 from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.demucs_separator import detect_devices
-from amanuensis.adapters.muscriptor_transcriber import MuscriptorTranscriber
+from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
 from amanuensis.bar_grid import bar_grid
 from amanuensis.device import resolve_device
 from amanuensis.domain.instrument import Instrument
@@ -56,7 +56,7 @@ def main() -> None:
 
     device = resolve_device(detect_devices())
     grid = bar_grid(BeatThisTracker(device).track(args.song))
-    notes = MuscriptorTranscriber(device).transcribe(args.guitar, Instrument.GUITAR, isolated=True)
+    notes = SpecialistTranscriber(device).transcribe(args.guitar, Instrument.GUITAR)
     score = write_score(notes, grid, TUNINGS[args.tuning])
     args.target.write_text(tex(args.guitar.stem, score))
     print(f"{len(notes)} notes, {len(score.bars)} bars, {len(score.unplayable)} not playable")

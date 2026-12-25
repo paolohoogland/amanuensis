@@ -7,17 +7,17 @@ authors = [
 ]
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "beat-this>=1.1.0",
     "demucs>=4.1.0",
     "fastapi>=0.143.2",
     "huggingface-hub>=2.2.0",
-    "muscriptor>=0.4.0",
     "numpy>=2.4.6",
     "piano-transcription-inference>=0.0.6",
     "pretty-midi>=0.2.11.post0",
     "python-multipart>=0.0.32",
     "scipy>=1.17.1",
     "sphn>=0.2.1",
-    "uvicorn>=0.54.0",
+    "uvicorn[standard]>=0.54.0",
 ]
 
 [dependency-groups]
@@ -54,7 +54,7 @@ packages = ["amanuensis"]
 untyped_calls_exclude = ["demucs"]
 
 [[tool.mypy.overrides]]
-module = ["beat_this.*", "muscriptor.*", "piano_transcription_inference.*", "pretty_midi.*", "sphn.*"]
+module = ["beat_this.*", "piano_transcription_inference.*", "pretty_midi.*", "sphn.*"]
 ignore_missing_imports = true
 
 [tool.uv]

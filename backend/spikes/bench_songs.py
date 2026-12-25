@@ -7,9 +7,8 @@ import numpy as np
 import pretty_midi
 import soundfile as sf
 import yaml
-from compare_transcribers import distort
 from note_scores import reference
-from scipy.signal import resample_poly
+from scipy.signal import butter, resample_poly, sosfilt
 
 from amanuensis.panning import pan_direction
 
@@ -18,8 +17,19 @@ SECONDS = 30
 PARTS = {"Guitar": "guitar", "Bass": "bass"}
 CENTRED = {"Bass", "Drums"}
 WIDEST_PAN = 0.35
+DRIVE = 12.0
 WRITTEN_TOO_HIGH = {"bass": 12, "guitar": 0}
 Notes = list[tuple[float, float, int]]
+
+
+def loudness(signal: np.ndarray, db: float = -20.0) -> np.ndarray:
+    return np.asarray(signal * 10 ** (db / 20) / (np.sqrt(np.mean(signal**2)) + 1e-9))
+
+
+def distort(signal: np.ndarray, rate: int) -> np.ndarray:
+    band = sosfilt(butter(2, [120, 6000], "band", fs=rate, output="sos"), signal)
+    driven = resample_poly(np.tanh(resample_poly(loudness(band) * DRIVE, 4, 1)), 1, 4)
+    return loudness(sosfilt(butter(4, [90, 5000], "band", fs=rate, output="sos"), driven))
 
 
 def load_stems(track: Path) -> dict[str, tuple[str, np.ndarray]]:
