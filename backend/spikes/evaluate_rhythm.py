@@ -11,7 +11,7 @@ from beat_this.inference import File2Beats
 from note_scores import reference
 
 from amanuensis.adapters.demucs_separator import detect_devices
-from amanuensis.adapters.muscriptor_transcriber import MuscriptorTranscriber
+from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
 from amanuensis.device import resolve_device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.pitch import Pitch
@@ -147,9 +147,9 @@ def transcriptions(paths: list[Path], cache: Path) -> dict[str, Notes]:
     stored: dict[str, Notes] = json.loads(cache.read_text()) if cache.exists() else {}
     missing = [path for path in paths if path.stem not in stored]
     if missing:
-        muscriptor = MuscriptorTranscriber(resolve_device(detect_devices()))
+        transcriber = SpecialistTranscriber(resolve_device(detect_devices()))
         for path in missing:
-            notes = muscriptor.transcribe(path, Instrument.GUITAR, isolated=True)
+            notes = transcriber.transcribe(path, Instrument.GUITAR)
             stored[path.stem] = [(n.start, n.end, n.pitch.midi) for n in notes]
             cache.write_text(json.dumps(stored))
             print(f"transcribed {path.stem}", flush=True)
@@ -176,7 +176,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("guitarset_dir", type=Path)
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--muscriptor", action="store_true")
+    parser.add_argument("--transcribe", action="store_true")
     args = parser.parse_args()
     warnings.filterwarnings("ignore", module="mir_eval")
 
@@ -189,9 +189,7 @@ def main() -> None:
         for excerpt, path in zip(excerpts, paths, strict=True)
     }
     guesses = (
-        transcriptions(paths, args.guitarset_dir / "muscriptor_isolated.json")
-        if args.muscriptor
-        else {}
+        transcriptions(paths, args.guitarset_dir / "guitar_fl.json") if args.transcribe else {}
     )
     lag = median_lag(excerpts, guesses) if guesses else 0.0
 
@@ -210,10 +208,10 @@ def main() -> None:
     metrics = [f"{kind} {grid}" for kind in ("ms off", "slots") for grid in GRIDS]
     table("true onsets", metrics, groups)
     if guesses:
-        print(f"\nmuscriptor median lag {lag * 1000:.1f} ms")
+        print(f"\nguitar-fl median lag {lag * 1000:.1f} ms")
         metrics = [f"{kind} {grid}" for kind in ("found", "overall") for grid in GRIDS]
-        table("muscriptor onsets, raw", metrics, groups)
-        table("muscriptor onsets, lag removed", metrics, run(lag))
+        table("guitar-fl onsets, raw", metrics, groups)
+        table("guitar-fl onsets, lag removed", metrics, run(lag))
 
 
 if __name__ == "__main__":

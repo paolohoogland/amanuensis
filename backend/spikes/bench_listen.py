@@ -13,11 +13,9 @@ START = 0.35
 PARTS = ("guitar", "bass")
 CHOSEN = {
     "guitar": {
-        "notes today": ("muscriptor-medium", "mix"),
         "notes new": ("guitar-fl 0.4", "sw"),
     },
     "bass": {
-        "notes today": ("muscriptor-medium", "mix"),
         "notes new": ("filobass_20000_iterations 0.2", "sw"),
     },
 }
