@@ -6,15 +6,15 @@ from pathlib import Path
 
 import numpy as np
 
-from amanuensis import fingering
+from amanuensis import fingering, grips
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
 from amanuensis.domain.tuning import STANDARD, Position
 
 WEIGHTS = {
-    "MOVE_COST": (0.5, 1.0, 2.0),
-    "HEIGHT_COST": (0.0, 0.03, 0.06, 0.1, 0.2),
-    "STRETCH_COST": (0.2, 0.5, 1.0),
+    "MOVE_COST": (1.0, 2.0, 3.0),
+    "HEIGHT_COST": (0.02, 0.04, 0.06),
+    "STRETCH_COST": (0.5, 1.0),
     "STRING_COST": (0.0, 0.2, 0.5),
 }
 
@@ -77,7 +77,7 @@ def search(excerpts: dict[str, Excerpt]) -> None:
     table = np.zeros((len(grid), len(players)))
     for row, values in enumerate(grid):
         for name, value in zip(WEIGHTS, values, strict=True):
-            setattr(fingering, name, value)
+            setattr(grips, name, value)
         for column, player in enumerate(players):
             group = [excerpt for name, excerpt in excerpts.items() if name.startswith(player)]
             table[row, column] = np.mean([accuracy(excerpt) for excerpt in group])

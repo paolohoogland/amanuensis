@@ -15,6 +15,15 @@ def chord(*names: str, start: float = 0.0) -> list[Note]:
     return [Note(start, start + 1.0, Pitch.from_name(name), 0.8) for name in names]
 
 
+PICKUP = ["C#4", "B3", "G#4"]
+RUN = ["D#3", "E3", "F#3", "G#3", "B3", "E4", "F#4", "G#4"]
+HIGH = ["F#4", "B4", "B4", "G#5", "B4"]
+
+
+def places(tab: Tab, start: int, length: int) -> list[Position]:
+    return [note.position for note in tab.notes[start : start + length]]
+
+
 def positions(tab: Tab) -> list[tuple[int, int]]:
     return [(note.position.string, note.position.fret) for note in tab.notes]
 
@@ -102,3 +111,56 @@ def test_a_strum_with_more_notes_than_strings_keeps_what_fits() -> None:
     tab = finger(crowd, STANDARD)
 
     assert (len(tab.notes), len(tab.unplayable)) == (6, 2)
+
+
+def test_plays_a_phrase_in_the_same_place_every_time() -> None:
+    loop = [*PICKUP, *RUN, *PICKUP, *HIGH]
+
+    tab = finger(phrase(*loop * 6, step=0.2), STANDARD)
+
+    rounds = [places(tab, index * len(loop), len(loop)) for index in range(6)]
+    assert all(played == rounds[0] for played in rounds)
+
+
+def test_a_high_note_does_not_move_the_phrase_after_it() -> None:
+    names = [*PICKUP, *RUN, *HIGH, *PICKUP, *RUN]
+
+    tab = finger(phrase(*names, step=0.2), STANDARD)
+
+    length = len(PICKUP) + len(RUN)
+    assert places(tab, len(names) - length, length) == places(tab, 0, length)
+
+
+def test_knows_a_phrase_again_when_a_note_is_missing() -> None:
+    whole = [*PICKUP, *RUN, *HIGH]
+    torn = [*PICKUP, *RUN[1:], *HIGH]
+
+    tab = finger(phrase(*whole, *torn, *whole, step=0.2), STANDARD)
+
+    first = places(tab, 0, len(whole))
+    assert places(tab, len(whole), len(torn)) == [*first[:3], *first[4:]]
+    assert places(tab, len(whole) + len(torn), len(whole)) == first
+
+
+def test_keeps_the_shape_of_a_chord_that_lost_a_note() -> None:
+    full = ["A2", "E3", "A3", "C#4", "E4"]
+    strummed = [
+        chord(*(full if index != 2 else full[:3] + full[4:]), start=index * 1.5)
+        for index in range(5)
+    ]
+
+    tab = finger_strums(strummed, STANDARD)
+
+    shapes = [{note.note.pitch: note.position for note in played} for played in tab.chords]
+    assert all(shapes[0][pitch] == position for pitch, position in shapes[2].items())
+
+
+def test_may_play_the_same_notes_elsewhere_in_another_passage() -> None:
+    low = ["E3", "G3", "A3", "B3", "D4", "E4"]
+    high = ["E4", "G5", "A5", "B5", "D6", "E6"]
+
+    tab = finger(phrase(*low * 4, *high * 4, step=0.15), STANDARD)
+
+    low_e = {note.position for note in tab.notes[: len(low) * 4] if note.note.pitch.name == "E4"}
+    high_e = {note.position for note in tab.notes[-len(high) * 3 :] if note.note.pitch.name == "E4"}
+    assert max(position.fret for position in low_e) < min(position.fret for position in high_e)

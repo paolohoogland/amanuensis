@@ -84,7 +84,7 @@ def test_a_tab_is_written_when_asked(tmp_path: Path) -> None:
                     "events": [
                         {"slots": 4, "tied": False, "notes": [{"string": 6, "fret": 0}]},
                         {"slots": 4, "tied": False, "notes": []},
-                        {"slots": 8, "tied": False, "notes": [{"string": 1, "fret": 0}]},
+                        {"slots": 8, "tied": False, "notes": [{"string": 2, "fret": 5}]},
                     ],
                 }
             ],
