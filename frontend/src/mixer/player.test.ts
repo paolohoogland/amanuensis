@@ -198,6 +198,61 @@ describe('createPlayer', () => {
     expect(context.started[0].sample).toBe(0)
   })
 
+  it.each([0.75, 0.5] as const)('plays the song at %sx', async (speed) => {
+    const { context, player, advance } = setup(60, ['drums'])
+
+    await player.setSpeed(speed)
+    await player.play()
+    for (let second = 0; second < 5; second++) await advance(1)
+
+    expect(player.speed()).toBe(speed)
+    expect(player.position()).toBeCloseTo(5 * speed, 0)
+    context.started.forEach((piece, index) => {
+      expect(piece.at - context.started[0].at).toBeCloseTo(index)
+      expect(Math.abs(piece.sample - index * speed * RATE)).toBeLessThanOrEqual(2)
+    })
+  })
+
+  it('changes speed while playing without losing its place', async () => {
+    const { context, player, advance } = setup(60, ['drums'])
+    await player.play()
+    await advance(10)
+    const position = player.position()
+    const before = [...context.started]
+    context.started = []
+
+    await player.setSpeed(0.5)
+
+    expect(before.every((piece) => piece.stop.mock.calls.length === 1)).toBe(true)
+    expect(context.started[0].sample).toBe(Math.round(position * RATE))
+    expect(player.playing()).toBe(true)
+    await advance(4)
+    expect(player.position()).toBeCloseTo(position + 2, 0)
+  })
+
+  it('changes speed while paused without starting to play', async () => {
+    const { context, player } = setup()
+    await player.seek(30)
+
+    await player.setSpeed(0.5)
+
+    expect(context.started).toEqual([])
+    expect(player.position()).toBe(30)
+  })
+
+  it('plays a slow song to its end', async () => {
+    const { context, player, advance } = setup(3, ['drums'])
+    await player.setSpeed(0.5)
+    await player.play()
+    for (let second = 0; second < 5; second++) await advance(1)
+    expect(player.position()).toBeLessThan(3)
+
+    for (let second = 0; second < 5; second++) await advance(1)
+
+    expect(player.position()).toBe(3)
+    expect(context.started).toHaveLength(6)
+  })
+
   it('changes the volume of one track', () => {
     const { context, player } = setup()
 

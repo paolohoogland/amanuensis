@@ -1,3 +1,5 @@
+import type { Speed } from './speed'
+import { openReader, type Reader } from './stretch'
 import type { Wave } from './wave'
 
 export type Player = {
@@ -7,12 +9,16 @@ export type Player = {
   seek(time: number): Promise<void>
   position(): number
   playing(): boolean
+  speed(): Speed
+  setSpeed(speed: Speed): Promise<void>
   setVolume(track: string, volume: number): void
   close(): void
 }
 
 type Run = {
   from: number
+  speed: Speed
+  read: Reader
   startedAt: number | null
   sources: Set<AudioBufferSourceNode>
 }
@@ -33,14 +39,13 @@ export function createPlayer(
   const duration = Math.max(...tracks.map(({ wave }) => wave.frames)) / rate
   const gains = new Map(tracks.map(({ name }) => [name, context.createGain()]))
   gains.forEach((gain) => gain.connect(context.destination))
+  const volumes = new Map(tracks.map(({ name }) => [name, 1]))
   let run: Run | null = null
   let offset = 0
+  let speed: Speed = 1
 
   async function playPiece(current: Run, index: number) {
-    const frame = Math.round(current.from * rate) + index * PIECE_SECONDS * rate
-    const pieces = await Promise.all(
-      tracks.map(({ wave }) => wave.read(frame, PIECE_SECONDS * rate)),
-    )
+    const pieces = await current.read([...volumes.values()])
     if (run !== current) {
       return
     }
@@ -68,7 +73,7 @@ export function createPlayer(
   }
 
   async function keepAhead(current: Run) {
-    for (let index = 1; current.from + index * PIECE_SECONDS < duration; index++) {
+    for (let index = 1; current.from + index * PIECE_SECONDS * current.speed < duration; index++) {
       while (run === current && index * PIECE_SECONDS - elapsed(current) > AHEAD_SECONDS) {
         await sleep(CHECK_MS)
       }
@@ -84,11 +89,17 @@ export function createPlayer(
   }
 
   function position(): number {
-    return run === null ? offset : Math.min(duration, run.from + elapsed(run))
+    return run === null ? offset : Math.min(duration, run.from + elapsed(run) * run.speed)
   }
 
   async function start() {
-    const current: Run = { from: offset, startedAt: null, sources: new Set() }
+    const read = openReader(
+      tracks.map(({ wave }) => wave),
+      Math.round(offset * rate),
+      PIECE_SECONDS * rate,
+      speed,
+    )
+    const current: Run = { from: offset, speed, read, startedAt: null, sources: new Set() }
     run = current
     await playPiece(current, 0)
     void keepAhead(current)
@@ -100,10 +111,20 @@ export function createPlayer(
     run = null
   }
 
+  async function restart(change: () => void) {
+    const playing = run !== null
+    pause()
+    change()
+    if (playing) {
+      await start()
+    }
+  }
+
   return {
     duration,
     position,
     playing: () => run !== null,
+    speed: () => speed,
     pause,
     async play() {
       if (run !== null) {
@@ -114,15 +135,16 @@ export function createPlayer(
       }
       await Promise.all([context.resume(), start()])
     },
-    async seek(time) {
-      const playing = run !== null
-      pause()
-      offset = Math.min(Math.max(time, 0), duration)
-      if (playing) {
-        await start()
-      }
-    },
+    seek: (time) =>
+      restart(() => {
+        offset = Math.min(Math.max(time, 0), duration)
+      }),
+    setSpeed: (value) =>
+      restart(() => {
+        speed = value
+      }),
     setVolume(track, volume) {
+      volumes.set(track, volume)
       gains.get(track)?.gain.setTargetAtTime(volume, context.currentTime, FADE_SECONDS)
     },
     close() {
