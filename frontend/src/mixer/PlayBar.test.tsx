@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { fakePlayer } from '../test/fakePlayer'
 import { PlayBar } from './PlayBar'
 
 const button = (name: string) => screen.getByRole('button', { name })
+const speed = () => screen.getByRole('combobox', { name: 'Speed' })
 
 function renderBar() {
   const fake = fakePlayer(120)
@@ -97,6 +98,42 @@ describe('PlayBar', () => {
     expect(player.seek).toHaveBeenCalledWith(0)
     expect(player.play).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Restart' })).not.toBeInTheDocument()
+  })
+
+  it('cannot change the speed until the stems are loaded', () => {
+    render(<PlayBar player={null} error={null} />)
+
+    expect(speed()).toBeDisabled()
+  })
+
+  it('offers the three speeds and starts at the normal one', () => {
+    renderBar()
+
+    const names = within(speed()).getAllByRole('option').map((option) => option.textContent)
+    expect(names).toEqual(['1x', '0.75x', '0.5x'])
+    expect(speed()).toHaveDisplayValue('1x')
+  })
+
+  it.each([
+    ['0.75x', 0.75],
+    ['0.5x', 0.5],
+  ])('plays at %s when it is chosen', async (name, value) => {
+    const { player } = renderBar()
+
+    await userEvent.selectOptions(speed(), name)
+
+    expect(player.setSpeed).toHaveBeenLastCalledWith(value)
+    expect(speed()).toHaveDisplayValue(name)
+  })
+
+  it('keeps playing when the speed changes', async () => {
+    const { player } = renderBar()
+    await userEvent.click(button('Play'))
+
+    await userEvent.selectOptions(speed(), '0.5x')
+
+    expect(button('Pause')).toBeInTheDocument()
+    expect(player.pause).not.toHaveBeenCalled()
   })
 
   it('jumps to another position', () => {
