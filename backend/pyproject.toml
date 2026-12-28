@@ -37,6 +37,7 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["spikes"]
 addopts = "-ra --strict-markers -m 'not slow'"
 markers = ["slow: loads ML models or hits the network"]
 
