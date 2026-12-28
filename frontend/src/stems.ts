@@ -1,4 +1,4 @@
-const WITH_TAB = ['guitar', 'guitar_1', 'guitar_2', 'bass']
+const WITH_TAB = ['guitar', 'guitar_1', 'guitar_2', 'guitar_3', 'bass']
 
 export function stemLabel(stem: string): string {
   return stem.replaceAll('_', ' ')

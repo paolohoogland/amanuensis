@@ -12,7 +12,7 @@ from amanuensis.separation import SeparationService, Status
 from amanuensis.transcription import Transcriber, TranscriptionService
 from tests.fakes import FailingTranscriber, FakeSeparator, FakeTranscriber
 
-STEMS = {"drums": 0.3, "bass": 0.3, "guitar_1": 0.3, "guitar_2": 0.3}
+STEMS = {"drums": 0.3, "bass": 0.3, "guitar_1": 0.3, "guitar_2": 0.3, "guitar_3": 0.3}
 NOTES = {
     Instrument.BASS: [Note(0.0, 0.5, Pitch.from_name("E1"), 0.8)],
     Instrument.GUITAR: [Note(0.0, 1.0, Pitch.from_name("A3"), 0.6)],
@@ -32,7 +32,8 @@ def transcribe(service: TranscriptionService, song: str, stem: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("stem", "instrument"), [("guitar_2", Instrument.GUITAR), ("bass", Instrument.BASS)]
+    ("stem", "instrument"),
+    [("guitar_2", Instrument.GUITAR), ("guitar_3", Instrument.GUITAR), ("bass", Instrument.BASS)],
 )
 def test_every_stem_is_heard_alone(tmp_path: Path, stem: str, instrument: Instrument) -> None:
     transcriber = FakeTranscriber(NOTES)

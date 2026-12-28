@@ -30,8 +30,7 @@ Places = tuple[float, float]
 def find_guitars(signal: np.ndarray, rate: int, section: float = SECTION) -> Places | None:
     if signal.shape[1] != 2:
         return None
-    count = max(1, round(len(signal) / (section * rate)))
-    heard = [part for part in np.array_split(signal, count) if np.mean(part**2) > QUIETEST]
+    heard = [part for part in sections(signal, rate, section) if np.mean(part**2) > QUIETEST]
     pairs = [pair for part in heard if (pair := _pair_in(part, rate)) is not None]
     if not pairs or len(pairs) < AGREEMENT * len(heard):
         return None
@@ -39,19 +38,23 @@ def find_guitars(signal: np.ndarray, rate: int, section: float = SECTION) -> Pla
     return float(low), float(high)
 
 
+def sections(signal: np.ndarray, rate: int, seconds: float) -> list[np.ndarray]:
+    return np.array_split(signal, max(1, round(len(signal) / (seconds * rate))))
+
+
 def _pair_in(section: np.ndarray, rate: int) -> Places | None:
     spectrum = stereo_spectrum(section, rate)
     low, high = likeliest_places(spectrum)
     if high - low < CLOSEST:
         return None
-    first, second = (_bands(part, rate) for part in spectrum.unmix(low, high))
-    if not _both_cover_all_pitches(first, second) or _attacks_are_alike(first, second, rate):
+    first, second = (pitch_bands(part, rate) for part in spectrum.unmix(low, high))
+    if not both_cover_all_pitches(first, second) or attacks_are_alike(first, second, rate):
         return None
     return low, high
 
 
 def likeliest_places(spectrum: StereoSpectrum) -> Places:
-    left, right = _loudest_tiles(spectrum)
+    left, right = loudest_tiles(spectrum)
     level = np.hypot(np.abs(left), np.abs(right))
     misfits = [
         np.average(
@@ -68,36 +71,36 @@ def likeliest_places(spectrum: StereoSpectrum) -> Places:
 
     pairs = combinations(range(len(ANGLES)), 2)
     low, high = min((pair for pair in pairs if pair[1] - pair[0] > NEIGHBOURS), key=total)
-    return _pan(ANGLES[low]), _pan(ANGLES[high])
+    return pan_at(ANGLES[low]), pan_at(ANGLES[high])
 
 
-def _loudest_tiles(spectrum: StereoSpectrum) -> tuple[np.ndarray, np.ndarray]:
+def loudest_tiles(spectrum: StereoSpectrum) -> tuple[np.ndarray, np.ndarray]:
     lowest, highest = np.searchsorted(spectrum.frequencies, PITCHES)
     energy = spectrum.energy()[lowest:highest]
     loud = energy > np.quantile(energy, 1 - LOUDEST)
     return spectrum.left[lowest:highest][loud], spectrum.right[lowest:highest][loud]
 
 
-def _pan(angle: float) -> float:
+def pan_at(angle: float) -> float:
     left, right = np.cos(angle), np.sin(angle)
     return float((right - left) / (right + left))
 
 
-def _bands(sound: np.ndarray, rate: int) -> np.ndarray:
+def pitch_bands(sound: np.ndarray, rate: int) -> np.ndarray:
     transform = ShortTimeFFT(hann(WINDOW, sym=False), hop=HOP, fs=rate)
     energy = np.abs(transform.stft(sound.sum(axis=1))) ** 2
     edges = np.searchsorted(transform.f, BANDS)
     return np.add.reduceat(energy, edges, axis=0)[:-1]
 
 
-def _both_cover_all_pitches(first: np.ndarray, second: np.ndarray) -> bool:
+def both_cover_all_pitches(first: np.ndarray, second: np.ndarray) -> bool:
     totals = np.stack([first.sum(axis=1), second.sum(axis=1)])
     totals = totals.reshape(2, -1, 2).sum(axis=2) + SILENCE
     shares = 10 * np.log10(totals / totals.sum(axis=0))
     return bool(np.sort(shares, axis=1)[:, MISSING_BANDS].min() >= FAINTEST)
 
 
-def _attacks_are_alike(first: np.ndarray, second: np.ndarray, rate: int) -> bool:
+def attacks_are_alike(first: np.ndarray, second: np.ndarray, rate: int) -> bool:
     one, other = _attacks(first), _attacks(second)
     size = 2 * one.shape[1]
     together = (np.fft.rfft(one, size).conj() * np.fft.rfft(other, size)).sum(axis=0)

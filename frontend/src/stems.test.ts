@@ -7,7 +7,12 @@ describe('stems', () => {
   })
 
   it('puts the guitars before the bass, as their tabs are ready first', () => {
-    expect(tabStems(['bass', 'guitar_2', 'guitar_1'])).toEqual(['guitar_1', 'guitar_2', 'bass'])
+    expect(tabStems(['bass', 'guitar_3', 'guitar_2', 'guitar_1'])).toEqual([
+      'guitar_1',
+      'guitar_2',
+      'guitar_3',
+      'bass',
+    ])
   })
 
   it('leaves out the stems that have no tab', () => {

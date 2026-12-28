@@ -4,15 +4,18 @@ import numpy as np
 
 from amanuensis.audio_io import read_wav, write_wav
 from amanuensis.guitar_places import find_guitars
-from amanuensis.guitar_unmix import unmix_guitars
+from amanuensis.guitar_sections import unmix_sections
+from amanuensis.guitar_unmix import Parts
+from amanuensis.missing_bass import missing_bass
 from amanuensis.separation import Separator
 
 GUITAR = "guitar"
+BASS = "bass"
 
 
-def split_by_panning(signal: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray] | None:
+def split_by_panning(signal: np.ndarray, rate: int) -> Parts | None:
     places = find_guitars(signal, rate)
-    return None if places is None else unmix_guitars(signal, rate, *places)
+    return None if places is None else unmix_sections(signal, rate, places)
 
 
 class GuitarSplitter:
@@ -27,8 +30,21 @@ class GuitarSplitter:
         split = split_by_panning(signal, rate)
         if split is None:
             return stems
-        names = [f"{GUITAR}_1", f"{GUITAR}_2"]
+        if len(split) > 2 and BASS in stems:
+            split = _return_bass(split, target / f"{BASS}.wav")
+        names = [f"{GUITAR}_{number}" for number in range(1, len(split) + 1)]
         for name, part in zip(names, split, strict=True):
             write_wav(target / f"{name}.wav", rate, part)
         index = stems.index(GUITAR)
         return [*stems[:index], *names, *stems[index + 1 :]]
+
+
+def _return_bass(guitars: Parts, bass_file: Path) -> Parts:
+    rate, bass = read_wav(bass_file)
+    *others, third = guitars
+    found = missing_bass(third, bass, np.sum(guitars, axis=0), rate)
+    if not found.any():
+        return guitars
+    write_wav(bass_file, rate, bass + found)
+    rest = third - found
+    return [*others, rest] if rest.any() else others
