@@ -11,6 +11,7 @@ function setup() {
   let released: ((beat: object | null) => void) | undefined
   const tab = {
     isReadyForPlayback: true,
+    playbackSpeed: 1,
     player: { output },
     play: vi.fn(),
     pause: vi.fn(),
@@ -70,6 +71,39 @@ describe('followPlayer', () => {
     player.pause()
     nextFrame()
     expect(tab.pause).toHaveBeenCalledOnce()
+  })
+
+  it('moves the cursor at the speed of the song', async () => {
+    const { tab, output, player, moveTo } = setup()
+    const speeds: number[] = []
+    output.updatePosition.mockImplementation(() => speeds.push(tab.playbackSpeed))
+
+    await player.setSpeed(0.5)
+    moveTo(1)
+    nextFrame()
+
+    expect(speeds).toEqual([0.5])
+    expect(output.updatePosition).toHaveBeenLastCalledWith(1000)
+  })
+
+  it('keeps the song where it is when the speed of the tab changes', async () => {
+    const { tab, output, player, clickBesideTheNotes } = setup()
+    nextFrame()
+    let speed = 1
+    Object.defineProperty(tab, 'playbackSpeed', {
+      get: () => speed,
+      set: (value: number) => {
+        speed = value
+        output.handler!.seekTo(0)
+      },
+    })
+
+    await player.setSpeed(0.75)
+    nextFrame()
+    clickBesideTheNotes()
+
+    expect(speed).toBe(0.75)
+    expect(player.seek).not.toHaveBeenCalled()
   })
 
   it('jumps in the song when a note is clicked', () => {
