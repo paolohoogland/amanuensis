@@ -9,14 +9,15 @@ import soundfile as sf
 from bench_split_songs import PIECES, RATE, Place, place
 from scipy.signal import resample_poly
 
-from amanuensis.guitar_split import split_by_panning
+from amanuensis.guitar_places import find_guitars
+from amanuensis.guitar_sections import unmix_sections
 from amanuensis.guitar_unmix import unmix_guitars
 
 PIECE_SECONDS = 20
 LEVELS = (0.05, 0.035)
 FADE = int(0.01 * RATE)
 ORDERS = 3
-WORKERS = 4
+WORKERS = 6
 SILENCE = 1e-12
 
 
@@ -68,10 +69,6 @@ def only(sound: np.ndarray, start: int, end: int) -> np.ndarray:
     return np.asarray(sound * np.clip(np.minimum(times - start, end - times) / FADE, 0, 1))
 
 
-def split_today(stem: np.ndarray) -> Guitars:
-    return split_by_panning(stem, RATE) or (stem, np.zeros_like(stem))
-
-
 def split_at_the_right_places(stem: np.ndarray, song: Song) -> Guitars:
     first, second = np.zeros((2, *stem.shape), dtype=np.float32)
     for moment, (start, end) in zip(song, edges(song), strict=True):
@@ -80,7 +77,7 @@ def split_at_the_right_places(stem: np.ndarray, song: Song) -> Guitars:
         if high is None:
             first[start:end] = part
         else:
-            first[start:end], second[start:end] = unmix_guitars(part, RATE, low.pan, high.pan)
+            first[start:end], second[start:end] = unmix_guitars(part, RATE, (low.pan, high.pan))
     return first, second
 
 
@@ -99,7 +96,7 @@ def recording(guitarset: Path, pieces: list[str], part: str, level: float) -> np
     return np.concatenate(sounds)
 
 
-def measure(guitarset: Path, group: str, name: str, order: int) -> list[tuple[float, float]]:
+def measure(guitarset: Path, group: str, name: str, order: int) -> list[list[float]]:
     pieces = [*PIECES[group][order:], *PIECES[group][:order]]
     comp, solo = (
         recording(guitarset, pieces, part, level)
@@ -107,13 +104,16 @@ def measure(guitarset: Path, group: str, name: str, order: int) -> list[tuple[fl
     )
     song = SONGS[name]
     first, second = play(song, (comp, solo), seed=order)
-    stem = first + second
-    splits = split_today(stem.astype(np.float32)), split_at_the_right_places(stem, song)
+    stem = (first + second).astype(np.float32)
+    places = find_guitars(stem, RATE)
+    whole = stem, np.zeros_like(stem)
+    splits = (
+        unmix_guitars(stem, RATE, places) if places else whole,
+        unmix_sections(stem, RATE, places) if places else whole,
+        split_at_the_right_places(stem, song),
+    )
     return [
-        (
-            leak(stem[start:end], splits[0][0][start:end], first[start:end]),
-            leak(stem[start:end], splits[1][0][start:end], first[start:end]),
-        )
+        [leak(stem[start:end], part[start:end], first[start:end]) for part, *_ in splits]
         for start, end in edges(song)
     ]
 
@@ -125,27 +125,23 @@ def main() -> None:
     args = parser.parse_args()
 
     jobs = list(product(SONGS, range(ORDERS)))
+    leaks: dict[str, list[list[list[float]]]] = {name: [] for name in SONGS}
     with ProcessPoolExecutor(WORKERS) as pool:
-        results = pool.map(
-            measure,
-            *zip(*((args.guitarset, args.group, name, order) for name, order in jobs), strict=True),
-        )
-        leaks: dict[str, list[list[tuple[float, float]]]] = {name: [] for name in SONGS}
+        results = [pool.submit(measure, args.guitarset, args.group, *job) for job in jobs]
         for (name, _), result in zip(jobs, results, strict=True):
-            leaks[name].append(result)
+            leaks[name].append(result.result())
 
-    print(f"{'song':12} {'moment':>9} {'guitars':>7} {'today':>7} {'right':>7}  each song today")
+    print(f"{'song':12} {'moment':>9} {'guitars':>7} {'today':>7} {'section':>7} {'right':>7}")
     for name, songs in leaks.items():
-        table = np.array(songs)
-        for index, (moment, (start, end)) in enumerate(
-            zip(SONGS[name], edges(SONGS[name]), strict=True)
+        for moment, (start, end), values in zip(
+            SONGS[name], edges(SONGS[name]), np.array(songs).swapaxes(0, 1), strict=True
         ):
             guitars = 1 if moment.places[1] is None else 2
-            today, right = table[:, index].mean(axis=0)
-            every = " ".join(f"{value:6.1f}" for value in table[:, index, 0])
+            means = " ".join(f"{value:7.1f}" for value in values.mean(axis=0))
+            each = " ".join(f"{value:6.1f}" for value in values[:, 1])
             print(
-                f"{name:12} {start // RATE:3}-{end // RATE:3} s {guitars:7} "
-                f"{today:7.1f} {right:7.1f}  {every}"
+                f"{name:12} {start // RATE:3}-{end // RATE:3} s {guitars:7} {means}"
+                f"  each song per section {each}"
             )
 
 

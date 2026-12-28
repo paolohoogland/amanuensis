@@ -13,6 +13,7 @@ INSTRUMENTS = {
     GUITAR: Instrument.GUITAR,
     f"{GUITAR}_1": Instrument.GUITAR,
     f"{GUITAR}_2": Instrument.GUITAR,
+    f"{GUITAR}_3": Instrument.GUITAR,
 }
 
 
