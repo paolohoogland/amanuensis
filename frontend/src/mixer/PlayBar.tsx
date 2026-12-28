@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Player } from './player'
+import { SPEEDS, type Speed } from './speed'
 import { formatTime } from './time'
 
 type Props = {
@@ -12,6 +13,7 @@ const POSITION_MS = 100
 export function PlayBar({ player, error }: Props) {
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
+  const [speed, setSpeed] = useState<Speed>(1)
   const duration = player?.duration ?? 0
 
   useEffect(() => {
@@ -42,6 +44,11 @@ export function PlayBar({ player, error }: Props) {
     setPosition(time)
   }
 
+  function changeSpeed(chosen: Speed) {
+    void player?.setSpeed(chosen)
+    setSpeed(chosen)
+  }
+
   return (
     <div className="play-bar">
       <button type="button" disabled={player === null} onClick={togglePlayback}>
@@ -52,6 +59,18 @@ export function PlayBar({ player, error }: Props) {
           Restart
         </button>
       )}
+      <select
+        aria-label="Speed"
+        disabled={player === null}
+        value={speed}
+        onChange={(event) => changeSpeed(Number(event.target.value) as Speed)}
+      >
+        {SPEEDS.map((choice) => (
+          <option key={choice} value={choice}>
+            {choice}x
+          </option>
+        ))}
+      </select>
       <input
         type="range"
         aria-label="Position"

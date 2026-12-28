@@ -24,6 +24,9 @@ export function followPlayer(tab: AlphaTabApi, player: Player): () => void {
     if (output.handler !== handler) {
       output.handler = handler
     }
+    if (tab.playbackSpeed !== player.speed()) {
+      tab.playbackSpeed = player.speed()
+    }
     if (player.playing() !== playing) {
       playing = !playing
       if (playing) {
