@@ -75,6 +75,44 @@ def test_keeps_only_the_newest_songs(tmp_path: Path) -> None:
     assert songs_on_disk(tmp_path) == set(ids[1:])
 
 
+def test_keeps_only_the_current_song(tmp_path: Path) -> None:
+    service, first = separated(tmp_path, {"guitar": 0.5})
+
+    current = service.submit("song.mp3", BytesIO(b"song")).id
+
+    assert service.get(first) is None
+    assert songs_on_disk(tmp_path) == {current}
+
+
+def test_discards_the_upload_and_keeps_the_stems(tmp_path: Path) -> None:
+    service, separation_id = separated(tmp_path, {"guitar": 0.5})
+
+    service.discard_upload(separation_id)
+
+    assert service.source_path(separation_id) is None
+    assert service.stem_path(separation_id, "guitar") is not None
+    assert not list(tmp_path.rglob("input*"))
+
+
+def test_discards_the_upload_of_a_song_that_is_already_deleted(tmp_path: Path) -> None:
+    service, first = separated(tmp_path, {"guitar": 0.5})
+    service.submit("song.mp3", BytesIO(b"song"))
+
+    service.discard_upload(first)
+
+    assert service.source_path(first) is None
+
+
+def test_deletes_every_song_and_nothing_else(tmp_path: Path) -> None:
+    (tmp_path / "other.txt").touch()
+    service, separation_id = separated(tmp_path, {"guitar": 0.5})
+
+    service.delete_all()
+
+    assert service.get(separation_id) is None
+    assert [path.name for path in tmp_path.iterdir()] == ["other.txt"]
+
+
 def test_never_deletes_a_song_that_is_not_separated_yet(tmp_path: Path) -> None:
     service = SeparationService(FakeSeparator(), tmp_path, kept=1)
     waiting = service.submit("song.mp3", BytesIO(b"song")).id

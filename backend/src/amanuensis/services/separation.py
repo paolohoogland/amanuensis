@@ -30,7 +30,7 @@ class SeparationService:
         data_dir: Path,
         new_id: Callable[[], str] = lambda: uuid4().hex,
         silence_threshold_db: float = -30.0,
-        kept: int = 5,
+        kept: int = 1,
     ) -> None:
         self._separator = separator
         self._root = data_dir / "separations"
@@ -38,6 +38,7 @@ class SeparationService:
         self._silence_threshold_db = silence_threshold_db
         self._kept = kept
         self._separations: dict[str, Separation] = {}
+        self._uploads: dict[str, Path] = {}
         self._one_at_a_time = Lock()
 
     def submit(self, filename: str, content: BinaryIO) -> Separation:
@@ -45,8 +46,10 @@ class SeparationService:
         folder = self._root / separation.id
         with self._one_at_a_time:
             folder.mkdir(parents=True)
-            with (folder / f"input{Path(filename).suffix.lower()}").open("wb") as source:
-                shutil.copyfileobj(content, source)
+            upload = folder / f"input{Path(filename).suffix.lower()}"
+            with upload.open("wb") as target:
+                shutil.copyfileobj(content, target)
+            self._uploads[separation.id] = upload
             self._separations[separation.id] = separation
             self._delete_old_songs()
         return separation
@@ -54,11 +57,10 @@ class SeparationService:
     def run(self, separation_id: str) -> None:
         separation = self._separations[separation_id]
         separation.status = Status.RUNNING
-        source = self._source_file(separation_id)
         stems_dir = self._stems_dir(separation_id)
         stems_dir.mkdir()
         try:
-            stems = self._separator.separate(source, stems_dir)
+            stems = self._separator.separate(self._uploads[separation_id], stems_dir)
             energies = {stem: wav_energy(self._stem_file(separation_id, stem)) for stem in stems}
             separation.stems = audible_stems(energies, self._silence_threshold_db)
             self._mix_background(separation, [s for s in stems if s not in separation.stems])
@@ -71,7 +73,7 @@ class SeparationService:
         return self._separations.get(separation_id)
 
     def source_path(self, separation_id: str) -> Path | None:
-        return self._source_file(separation_id) if self.get(separation_id) else None
+        return self._uploads.get(separation_id)
 
     def stem_path(self, separation_id: str, stem: str) -> Path | None:
         separation = self.get(separation_id)
@@ -85,6 +87,14 @@ class SeparationService:
             return None
         path = self._stem_file(separation_id, stem)
         return path if path.exists() else None
+
+    def discard_upload(self, separation_id: str) -> None:
+        self._uploads.pop(separation_id).unlink(missing_ok=True)
+
+    def delete_all(self) -> None:
+        self._separations.clear()
+        self._uploads.clear()
+        shutil.rmtree(self._root, ignore_errors=True)
 
     def _delete_old_songs(self) -> None:
         newest = list(self._separations)[-self._kept :]
@@ -103,9 +113,6 @@ class SeparationService:
         files = [self._stem_file(separation.id, stem) for stem in hidden]
         mix_wavs(files, self._stem_file(separation.id, BACKGROUND))
         separation.background = BACKGROUND
-
-    def _source_file(self, separation_id: str) -> Path:
-        return next((self._root / separation_id).glob("input*"))
 
     def _stems_dir(self, separation_id: str) -> Path:
         return self._root / separation_id / "stems"

@@ -70,6 +70,34 @@ def test_serves_stem_audio(client: TestClient, tmp_path: Path) -> None:
     assert response.content == stem_file.read_bytes()
 
 
+def test_the_upload_is_gone_once_it_is_separated(client: TestClient, tmp_path: Path) -> None:
+    separation_id = upload(client)
+
+    assert not list(tmp_path.rglob("input*"))
+    assert client.get(f"/separations/{separation_id}/stems/guitar").status_code == 200
+
+
+def test_the_upload_is_gone_when_the_separation_fails(tmp_path: Path) -> None:
+    upload(client_for(FailingSeparator(), tmp_path))
+
+    assert not list(tmp_path.rglob("input*"))
+
+
+def test_no_song_outlives_the_app(client: TestClient, tmp_path: Path) -> None:
+    with client:
+        upload(client)
+        assert list(tmp_path.rglob("*.wav"))
+
+    assert not list(tmp_path.iterdir())
+
+
+def test_songs_left_by_a_crash_are_deleted_at_the_start(client: TestClient, tmp_path: Path) -> None:
+    upload(client)
+
+    with client:
+        assert not list(tmp_path.iterdir())
+
+
 def test_silent_stems_are_hidden(tmp_path: Path) -> None:
     separator = FakeSeparator({"drums": 0.5, "piano": 0.0, "guitar": 0.5, "vocals": 0.001})
     client = client_for(separator, tmp_path)
