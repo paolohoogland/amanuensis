@@ -13,7 +13,6 @@ dependencies = [
     "huggingface-hub>=2.2.0",
     "numpy>=2.4.6",
     "piano-transcription-inference>=0.0.6",
-    "pretty-midi>=0.2.11.post0",
     "python-multipart>=0.0.32",
     "scipy>=1.17.1",
     "sphn>=0.2.1",
@@ -23,7 +22,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
-    "librosa>=0.11.0",
     "mir-eval>=0.8.2",
     "mypy>=1.13",
     "pytest>=8.3",
@@ -55,7 +53,7 @@ packages = ["amanuensis"]
 untyped_calls_exclude = ["demucs"]
 
 [[tool.mypy.overrides]]
-module = ["beat_this.*", "piano_transcription_inference.*", "pretty_midi.*", "sphn.*"]
+module = ["beat_this.*", "piano_transcription_inference.*", "sphn.*"]
 ignore_missing_imports = true
 
 [tool.uv]
