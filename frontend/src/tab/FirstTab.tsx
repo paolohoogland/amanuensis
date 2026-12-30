@@ -1,4 +1,4 @@
-import { stemLabel } from '../stems'
+import { stemLabel } from '../shared/stems'
 
 type Props = {
   stems: string[]

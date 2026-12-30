@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ConnectionError, createHttpApi, type Separation } from './api'
+import { ConnectionError, createHttpApi, type Separation } from './client'
 
 const separation: Separation = {
   id: 'abc',

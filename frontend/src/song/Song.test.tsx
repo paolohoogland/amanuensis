@@ -2,14 +2,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ConnectionError, type Separation, type Status, type StemTab, type Tab } from './api'
-import type { LoadPlayer } from './mixer/loadPlayer'
-import type { Player } from './mixer/player'
+import { ConnectionError, type Separation, type Status, type StemTab, type Tab } from '../api/client'
+import type { LoadPlayer } from '../mixer/loadPlayer'
+import type { Player } from '../mixer/player'
+import { fakeApi } from '../test/fakeApi'
+import { fakePlayer } from '../test/fakePlayer'
 import { Song } from './Song'
-import { fakeApi } from './test/fakeApi'
-import { fakePlayer } from './test/fakePlayer'
 
-vi.mock('./tab/AlphaTab', () => ({
+vi.mock('../tab/AlphaTab', () => ({
   AlphaTab: ({ tex }: { tex: string }) => <pre aria-label="drawn tab">{tex}</pre>,
 }))
 

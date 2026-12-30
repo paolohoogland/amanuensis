@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Separation, SeparationApi } from './api'
-import { poll } from './poll'
+import type { Separation, SeparationApi } from '../api/client'
+import { poll } from '../api/poll'
 import { readSeparationId, writeSeparationId } from './separationUrl'
 
 export function useSeparation(api: SeparationApi, pollIntervalMs: number) {

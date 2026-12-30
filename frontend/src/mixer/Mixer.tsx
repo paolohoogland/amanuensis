@@ -1,4 +1,4 @@
-import { stemLabel } from '../stems'
+import { stemLabel } from '../shared/stems'
 import { isAudible, setVolume, toggleMute, toggleSolo, type Mix } from './mix'
 
 type Props = {

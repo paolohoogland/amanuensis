@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ConnectionError, type Status, type StemTab } from '../api'
+import { ConnectionError, type Status, type StemTab } from '../api/client'
 import { fakeApi } from '../test/fakeApi'
 import { useTabs } from './useTabs'
 

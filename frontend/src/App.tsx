@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { isBusy, type SeparationApi } from './api'
-import { ConnectionLost } from './ConnectionLost'
+import { isBusy, type SeparationApi } from './api/client'
 import type { LoadPlayer } from './mixer/loadPlayer'
-import { Song } from './Song'
+import { ConnectionLost } from './shared/ConnectionLost'
+import { Song } from './song/Song'
+import { useSeparation } from './song/useSeparation'
 import { toggleTheme } from './theme'
-import { useSeparation } from './useSeparation'
 
 type Props = {
   api: SeparationApi

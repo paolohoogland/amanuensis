@@ -1,4 +1,4 @@
-import { ConnectionError } from './api'
+import { ConnectionError } from './client'
 
 type Options = {
   waitMs: number

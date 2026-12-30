@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ConnectionError, type Status } from './api'
+import { ConnectionError, type Status } from './client'
 import { poll } from './poll'
 
 const job = (status: Status) => ({ status })

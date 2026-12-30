@@ -1,5 +1,5 @@
-import { read } from '../api'
-import { retry } from '../retry'
+import { read } from '../api/client'
+import { retry } from '../api/retry'
 import { createPlayer, type Player } from './player'
 import { openWave } from './wave'
 

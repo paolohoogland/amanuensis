@@ -1,4 +1,4 @@
-import { isBusy, type Status } from './api'
+import { isBusy, type Status } from './client'
 import { retry, sleep } from './retry'
 
 type Options<T> = {
