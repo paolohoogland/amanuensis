@@ -9,9 +9,9 @@ import soundfile as sf
 from bench_split_songs import PIECES, RATE, Place, place
 from scipy.signal import resample_poly
 
-from amanuensis.guitar_places import find_guitars
-from amanuensis.guitar_sections import unmix_sections
-from amanuensis.guitar_unmix import unmix_guitars
+from amanuensis.guitars.places import find_guitars
+from amanuensis.guitars.sections import unmix_sections
+from amanuensis.guitars.unmix import unmix_guitars
 
 PIECE_SECONDS = 20
 LEVELS = (0.05, 0.035)

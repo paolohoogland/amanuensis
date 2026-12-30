@@ -8,7 +8,7 @@ import pretty_midi
 from basic_pitch import ICASSP_2022_MODEL_PATH
 from basic_pitch.inference import predict
 
-from amanuensis.audio_io import read_wav, write_wav
+from amanuensis.audio.wav import read_wav, write_wav
 from amanuensis.domain.pitch import Pitch
 
 RANGES = {

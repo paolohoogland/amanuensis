@@ -6,12 +6,12 @@ from write_tab import tex
 
 from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.torch_devices import detect_devices
-from amanuensis.bar_grid import BarGrid, bar_grid
+from amanuensis.bars.grid import BarGrid, bar_grid
 from amanuensis.device import resolve_device
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
 from amanuensis.domain.tuning import STANDARD
-from amanuensis.score import write_score
+from amanuensis.tablature.score import write_score
 
 BAR_START, BEAT = Pitch.from_name("E2"), Pitch.from_name("E3")
 

@@ -6,10 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
-from amanuensis import fingering
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
 from amanuensis.domain.tuning import STANDARD, Position
+from amanuensis.tablature import fingering
 
 WEIGHTS = {
     "MOVE_COST": (0.5, 1.0, 2.0),

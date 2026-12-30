@@ -7,12 +7,12 @@ from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.roformer_separator import RoformerSeparator
 from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
 from amanuensis.adapters.torch_devices import detect_devices
-from amanuensis.api import create_app
+from amanuensis.api.routes import create_app
 from amanuensis.device import resolve_device
-from amanuensis.guitar_split import GuitarSplitter
-from amanuensis.separation import SeparationService
-from amanuensis.tabs import TabService
-from amanuensis.transcription import TranscriptionService
+from amanuensis.guitars.split import GuitarSplitter
+from amanuensis.services.separation import SeparationService
+from amanuensis.services.tabs import TabService
+from amanuensis.services.transcription import TranscriptionService
 
 
 def build_app() -> FastAPI:

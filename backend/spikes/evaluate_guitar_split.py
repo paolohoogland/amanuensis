@@ -13,8 +13,8 @@ from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
 from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.device import resolve_device
 from amanuensis.domain.instrument import Instrument
-from amanuensis.guitar_split import split_by_panning
-from amanuensis.panning import pan_direction, stereo_spectrum
+from amanuensis.guitars.panning import pan_direction, stereo_spectrum
+from amanuensis.guitars.split import split_by_panning
 
 PANS = (-0.33, 0.43)
 SECONDS = 20

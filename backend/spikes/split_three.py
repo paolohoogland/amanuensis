@@ -3,10 +3,10 @@ from itertools import accumulate, groupby
 
 import numpy as np
 
-from amanuensis.guitar_places import ECHO, HOP, _attacks, pitch_bands, sections
-from amanuensis.guitar_sections import SECTION, faded
-from amanuensis.guitar_unmix import Parts, unmix_guitars
-from amanuensis.third_sound import Three, listen, median_places
+from amanuensis.guitars.places import ECHO, HOP, _attacks, pitch_bands, sections
+from amanuensis.guitars.sections import SECTION, faded
+from amanuensis.guitars.third_sound import Three, listen, median_places
+from amanuensis.guitars.unmix import Parts, unmix_guitars
 
 AGREEMENT = 0.5
 ALIKE = 0.22

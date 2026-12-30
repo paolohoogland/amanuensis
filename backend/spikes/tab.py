@@ -6,8 +6,8 @@ import pretty_midi
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
 from amanuensis.domain.tuning import DROP_D, STANDARD
-from amanuensis.fingering import finger
-from amanuensis.tab_text import to_text
+from amanuensis.tablature.fingering import finger
+from amanuensis.tablature.text import to_text
 
 TUNINGS = {"standard": STANDARD, "drop-d": DROP_D}
 

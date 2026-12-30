@@ -10,7 +10,7 @@ import yaml
 from note_scores import reference
 from scipy.signal import butter, resample_poly, sosfilt
 
-from amanuensis.panning import pan_direction
+from amanuensis.guitars.panning import pan_direction
 
 RATE = 44100
 SECONDS = 30

@@ -8,7 +8,7 @@ from beat_this.preprocessing import load_audio
 
 from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.torch_devices import detect_devices
-from amanuensis.bar_grid import BarGrid, bar_grid
+from amanuensis.bars.grid import BarGrid, bar_grid
 from amanuensis.device import resolve_device
 
 CLICK_SECONDS = 0.04

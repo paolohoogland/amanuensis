@@ -4,11 +4,11 @@ from pathlib import Path
 from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
 from amanuensis.adapters.torch_devices import detect_devices
-from amanuensis.bar_grid import bar_grid
+from amanuensis.bars.grid import bar_grid
 from amanuensis.device import resolve_device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.tuning import DROP_D, STANDARD
-from amanuensis.score import Event, Score, write_score
+from amanuensis.tablature.score import Event, Score, write_score
 
 TEMPO_CHANGE = 0.08
 TUNINGS = {"standard": STANDARD, "drop-d": DROP_D}

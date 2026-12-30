@@ -10,7 +10,7 @@ from torch import Tensor
 from amanuensis.adapters.band_split_roformer import BandSplitRoformer
 from amanuensis.adapters.overlap import in_chunks
 from amanuensis.adapters.song_file import load_song
-from amanuensis.audio_io import write_wav
+from amanuensis.audio.wav import write_wav
 from amanuensis.device import Device
 
 REPOSITORY = "FractalSurfer/BS-RoFormer-SW-6stem"

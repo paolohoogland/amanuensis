@@ -7,7 +7,7 @@ import torch
 from amanuensis.adapters import beat_this_tracker as tracker_module
 from amanuensis.adapters.beat_this_tracker import BeatThisTracker
 from amanuensis.adapters.torch_devices import detect_devices
-from amanuensis.bar_grid import bar_grid
+from amanuensis.bars.grid import bar_grid
 from amanuensis.device import Device, resolve_device
 from tests.wav import write_clicks, write_tone
 

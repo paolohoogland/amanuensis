@@ -6,8 +6,8 @@ import pretty_midi
 from scipy.signal import ShortTimeFFT
 from scipy.signal.windows import hann
 
-from amanuensis.audio_io import read_wav, write_wav
-from amanuensis.panning import HOP, WINDOW
+from amanuensis.audio.wav import read_wav, write_wav
+from amanuensis.guitars.panning import HOP, WINDOW
 
 HARMONICS = 4
 UNCERTAIN = 0.1

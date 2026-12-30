@@ -9,7 +9,7 @@ import soundfile as sf
 from note_scores import reference
 from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
 
-from amanuensis.panning import pan_direction
+from amanuensis.guitars.panning import pan_direction
 
 RATE = 44100
 SECONDS = 10
