@@ -10,8 +10,8 @@ import numpy as np
 from beat_this.inference import File2Beats
 from note_scores import reference
 
-from amanuensis.adapters.demucs_separator import detect_devices
 from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.device import resolve_device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.pitch import Pitch

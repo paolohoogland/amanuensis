@@ -7,7 +7,7 @@ import soundfile as sf
 from beat_this.preprocessing import load_audio
 
 from amanuensis.adapters.beat_this_tracker import BeatThisTracker
-from amanuensis.adapters.demucs_separator import detect_devices
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.bar_grid import BarGrid, bar_grid
 from amanuensis.device import resolve_device
 

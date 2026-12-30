@@ -9,8 +9,8 @@ from assign_guitars import pan_clusters
 from note_scores import reference, score
 from scipy.signal import fftconvolve
 
-from amanuensis.adapters.demucs_separator import detect_devices
 from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.device import resolve_device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.guitar_split import split_by_panning

@@ -5,7 +5,6 @@ import pytest
 import torch
 
 from amanuensis.adapters import specialist_transcriber as transcriber_module
-from amanuensis.adapters.demucs_separator import detect_devices
 from amanuensis.adapters.specialist_transcriber import (
     BATCH,
     FRAME,
@@ -17,6 +16,7 @@ from amanuensis.adapters.specialist_transcriber import (
     prepare,
     read_notes,
 )
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.device import Device, resolve_device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note

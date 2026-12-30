@@ -4,9 +4,9 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from amanuensis.adapters.beat_this_tracker import BeatThisTracker
-from amanuensis.adapters.demucs_separator import detect_devices
 from amanuensis.adapters.roformer_separator import RoformerSeparator
 from amanuensis.adapters.specialist_transcriber import SpecialistTranscriber
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.api import create_app
 from amanuensis.device import resolve_device
 from amanuensis.guitar_split import GuitarSplitter

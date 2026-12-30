@@ -8,7 +8,7 @@ import torch
 from beat_this.inference import Spect2Frames
 
 from amanuensis.adapters.beat_this_tracker import onset_strength
-from amanuensis.adapters.demucs_separator import detect_devices
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.bar_grid import bar_grid
 from amanuensis.device import resolve_device
 from amanuensis.domain.beat_scores import BeatScores

@@ -5,8 +5,8 @@ import pytest
 import torch
 
 from amanuensis.adapters import roformer_separator as separator_module
-from amanuensis.adapters.demucs_separator import detect_devices
 from amanuensis.adapters.roformer_separator import STEMS, RoformerSeparator
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.audio_io import read_wav
 from amanuensis.device import Device, resolve_device
 from tests.wav import write_tone

@@ -2,7 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from amanuensis.adapters.demucs_separator import DemucsSeparator, detect_devices
+from amanuensis.adapters.demucs_separator import DemucsSeparator
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.device import resolve_device
 from tests.wav import write_tone
 

@@ -8,7 +8,7 @@ import soundfile as sf
 import torch
 from roformer import RoformerSeparator
 
-from amanuensis.adapters.demucs_separator import detect_devices
+from amanuensis.adapters.torch_devices import detect_devices
 from amanuensis.device import resolve_device
 
 RATE = 44100
