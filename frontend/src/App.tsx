@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import './App.css'
 import { isBusy, type SeparationApi } from './api/client'
 import type { LoadPlayer } from './mixer/loadPlayer'
 import { ConnectionLost } from './shared/ConnectionLost'
@@ -29,7 +30,7 @@ export default function App({ api, loadPlayer, pollIntervalMs = 1000 }: Props) {
 
   return (
     <>
-      <header>
+      <header className="bar">
         <h1>Amanuensis</h1>
         <form ref={form} onSubmit={submit}>
           <label>

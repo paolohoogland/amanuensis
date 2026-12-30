@@ -1,5 +1,6 @@
 import { AlphaTabApi, NotationElement, PlayerMode, ScrollMode } from '@coderline/alphatab'
 import { useEffect, useRef, useState } from 'react'
+import './AlphaTab.css'
 import type { Player } from '../mixer/player'
 import { followPlayer } from './followPlayer'
 

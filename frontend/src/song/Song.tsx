@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './Song.css'
 import type { Separation, SeparationApi } from '../api/client'
 import type { LoadPlayer } from '../mixer/loadPlayer'
 import { Mixer } from '../mixer/Mixer'
@@ -46,7 +47,7 @@ export function Song({ api, loadPlayer, separation, pollIntervalMs }: Props) {
 
   return (
     <>
-      <div className="song-bar">
+      <div className="bar song-bar">
         <PlayBar player={player} error={error} />
         {shown && <StemSwitch stems={choices} tabs={tabs} shown={shown} onChoose={choose} />}
         <button type="button" aria-expanded={mixing} onClick={() => setMixing(!mixing)}>

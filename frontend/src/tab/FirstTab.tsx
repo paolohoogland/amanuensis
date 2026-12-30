@@ -1,3 +1,4 @@
+import './FirstTab.css'
 import { stemLabel } from '../shared/stems'
 
 type Props = {

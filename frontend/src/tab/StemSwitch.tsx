@@ -1,3 +1,4 @@
+import './StemSwitch.css'
 import { isBusy, type StemTab } from '../api/client'
 import { stemLabel } from '../shared/stems'
 import type { Tabs } from './useTabs'

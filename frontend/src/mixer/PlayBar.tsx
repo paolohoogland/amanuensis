@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import './PlayBar.css'
 import { formatTime } from '../shared/time'
 import type { Player } from './player'
 import { SPEEDS, type Speed } from './speed'
