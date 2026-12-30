@@ -1,24 +1,13 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Lock
-from typing import Protocol
 
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
-from amanuensis.guitar_split import GUITAR
-from amanuensis.separation import SeparationService, Status
-
-INSTRUMENTS = {
-    "bass": Instrument.BASS,
-    GUITAR: Instrument.GUITAR,
-    f"{GUITAR}_1": Instrument.GUITAR,
-    f"{GUITAR}_2": Instrument.GUITAR,
-    f"{GUITAR}_3": Instrument.GUITAR,
-}
-
-
-class Transcriber(Protocol):
-    def transcribe(self, audio: Path, instrument: Instrument) -> list[Note]: ...
+from amanuensis.domain.status import Status
+from amanuensis.domain.stems import instrument_of
+from amanuensis.ports import Transcriber
+from amanuensis.separation import SeparationService
 
 
 @dataclass
@@ -37,15 +26,13 @@ class TranscriptionService:
         self._transcriptions: dict[tuple[str, str], Transcription] = {}
         self._one_at_a_time = Lock()
 
-    def can_transcribe(self, stem: str) -> bool:
-        return stem in INSTRUMENTS
-
     def submit(self, separation_id: str, stem: str) -> Transcription | None:
         separation = self._separations.get(separation_id)
-        if separation is None or stem not in separation.stems or not self.can_transcribe(stem):
+        instrument = instrument_of(stem)
+        if separation is None or stem not in separation.stems or instrument is None:
             return None
         return self._transcriptions.setdefault(
-            (separation_id, stem), Transcription(stem, INSTRUMENTS[stem])
+            (separation_id, stem), Transcription(stem, instrument)
         )
 
     def run(self, separation_id: str, stem: str) -> None:

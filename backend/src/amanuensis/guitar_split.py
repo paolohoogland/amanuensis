@@ -3,14 +3,12 @@ from pathlib import Path
 import numpy as np
 
 from amanuensis.audio_io import read_wav, write_wav
+from amanuensis.domain.stems import BASS, GUITAR, guitar_names
 from amanuensis.guitar_places import find_guitars
 from amanuensis.guitar_sections import unmix_sections
 from amanuensis.guitar_unmix import Parts
 from amanuensis.missing_bass import missing_bass
-from amanuensis.separation import Separator
-
-GUITAR = "guitar"
-BASS = "bass"
+from amanuensis.ports import Separator
 
 
 def split_by_panning(signal: np.ndarray, rate: int) -> Parts | None:
@@ -32,7 +30,7 @@ class GuitarSplitter:
             return stems
         if len(split) > 2 and BASS in stems:
             split = _return_bass(split, target / f"{BASS}.wav")
-        names = [f"{GUITAR}_{number}" for number in range(1, len(split) + 1)]
+        names = guitar_names(len(split))
         for name, part in zip(names, split, strict=True):
             write_wav(target / f"{name}.wav", rate, part)
         index = stems.index(GUITAR)

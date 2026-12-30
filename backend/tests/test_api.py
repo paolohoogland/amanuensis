@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 
 from amanuensis.api import create_app
 from amanuensis.audio_io import read_wav
-from amanuensis.separation import SeparationService, Separator
+from amanuensis.ports import Separator
+from amanuensis.separation import SeparationService
 from amanuensis.tabs import TabService
 from amanuensis.transcription import TranscriptionService
 from tests.fakes import FailingSeparator, FakeBeatTracker, FakeSeparator, FakeTranscriber

@@ -8,8 +8,10 @@ import pytest
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
-from amanuensis.separation import SeparationService, Status
-from amanuensis.transcription import Transcriber, TranscriptionService
+from amanuensis.domain.status import Status
+from amanuensis.ports import Transcriber
+from amanuensis.separation import SeparationService
+from amanuensis.transcription import TranscriptionService
 from tests.fakes import FailingTranscriber, FakeSeparator, FakeTranscriber
 
 STEMS = {"drums": 0.3, "bass": 0.3, "guitar_1": 0.3, "guitar_2": 0.3, "guitar_3": 0.3}

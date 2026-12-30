@@ -1,31 +1,17 @@
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from enum import StrEnum
 from pathlib import Path
 from threading import Lock
-from typing import BinaryIO, Protocol
+from typing import BinaryIO
 from uuid import uuid4
 
 from amanuensis.audio_io import mix_wavs
+from amanuensis.domain.status import UNFINISHED, Status
+from amanuensis.ports import Separator
 from amanuensis.stem_levels import audible_stems, wav_energy
 
 BACKGROUND = "background"
-
-
-class Separator(Protocol):
-    def separate(self, source: Path, target: Path) -> list[str]: ...
-
-
-class Status(StrEnum):
-    IDLE = "idle"
-    QUEUED = "queued"
-    RUNNING = "running"
-    DONE = "done"
-    FAILED = "failed"
-
-
-UNFINISHED = (Status.QUEUED, Status.RUNNING)
 
 
 @dataclass

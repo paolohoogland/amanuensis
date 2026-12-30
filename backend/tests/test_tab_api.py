@@ -9,9 +9,11 @@ from amanuensis.domain.beat_scores import BeatScores
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
-from amanuensis.separation import SeparationService, Status
-from amanuensis.tabs import BeatTracker, TabService
-from amanuensis.transcription import Transcriber, TranscriptionService
+from amanuensis.domain.status import Status
+from amanuensis.ports import BeatTracker, Transcriber
+from amanuensis.separation import SeparationService
+from amanuensis.tabs import TabService
+from amanuensis.transcription import TranscriptionService
 from tests.fakes import (
     FailingBeatTracker,
     FailingTranscriber,

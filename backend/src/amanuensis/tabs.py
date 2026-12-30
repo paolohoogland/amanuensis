@@ -1,17 +1,13 @@
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Protocol
 
 from amanuensis.bar_grid import BarGrid, bar_grid
-from amanuensis.domain.beat_scores import BeatScores
+from amanuensis.domain.status import Status
+from amanuensis.domain.stems import instrument_of
+from amanuensis.ports import BeatTracker
 from amanuensis.score import Score, write_score
-from amanuensis.separation import SeparationService, Status
+from amanuensis.separation import SeparationService
 from amanuensis.transcription import TranscriptionService
 from amanuensis.tuning_choice import TUNINGS, TuningName, likely_tuning
-
-
-class BeatTracker(Protocol):
-    def track(self, audio: Path) -> BeatScores: ...
 
 
 @dataclass(frozen=True)
@@ -79,4 +75,4 @@ class TabService:
     def _stems(self, separation_id: str) -> list[str]:
         separation = self._separations.get(separation_id)
         stems = separation.stems if separation else []
-        return [stem for stem in stems if self._transcriptions.can_transcribe(stem)]
+        return [stem for stem in stems if instrument_of(stem) is not None]

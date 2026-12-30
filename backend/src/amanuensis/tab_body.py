@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
+from amanuensis.domain.status import Status
 from amanuensis.score import Bar, Event
-from amanuensis.separation import Status
 from amanuensis.tabs import TabState, WrittenTab
 from amanuensis.tuning_choice import TuningName
 
