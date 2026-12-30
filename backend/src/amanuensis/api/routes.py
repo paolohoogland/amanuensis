@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 
@@ -8,13 +11,20 @@ from amanuensis.tablature.tuning_choice import TuningName
 
 
 def create_app(separations: SeparationService, tabs: TabService) -> FastAPI:
-    app = FastAPI(title="Amanuensis")
+    @asynccontextmanager
+    async def songs_only_while_running(_: FastAPI) -> AsyncIterator[None]:
+        separations.delete_all()
+        yield
+        separations.delete_all()
+
+    app = FastAPI(title="Amanuensis", lifespan=songs_only_while_running)
 
     @app.post("/separations", status_code=status.HTTP_202_ACCEPTED)
     def create_separation(file: UploadFile, background: BackgroundTasks) -> Separation:
         separation = separations.submit(file.filename or "", file.file)
         background.add_task(separations.run, separation.id)
         background.add_task(tabs.run, separation.id)
+        background.add_task(separations.discard_upload, separation.id)
         return separation
 
     @app.get("/separations/{separation_id}")
