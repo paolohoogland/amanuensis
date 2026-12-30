@@ -2,20 +2,13 @@ from itertools import accumulate, groupby
 
 import numpy as np
 
+from amanuensis.guitars.likeness import attacks_are_alike, both_cover_all_pitches, pitch_bands
 from amanuensis.guitars.panning import stereo_spectrum
-from amanuensis.guitars.places import (
-    QUIETEST,
-    Places,
-    attacks_are_alike,
-    both_cover_all_pitches,
-    likeliest_places,
-    pitch_bands,
-    sections,
-)
+from amanuensis.guitars.places import Places, likeliest_places
 from amanuensis.guitars.third_sound import Third, listen, third_sounds
+from amanuensis.guitars.timeline import SECTION, is_silent, sections
 from amanuensis.guitars.unmix import Parts, unmix_guitars
 
-SECTION = 10.0
 MOVED = 0.15
 FADE = 0.5
 MARGIN = 1.5
@@ -45,7 +38,7 @@ def unmix_sections(signal: np.ndarray, rate: int, song: Places, section: float =
 
 
 def choose(section: np.ndarray, rate: int, song: Places) -> Choice:
-    if np.mean(section**2) <= QUIETEST:
+    if is_silent(section):
         return song
     spectrum = stereo_spectrum(section, rate)
     low, high = likeliest_places(spectrum)

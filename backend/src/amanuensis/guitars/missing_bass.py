@@ -2,8 +2,7 @@ from itertools import groupby
 
 import numpy as np
 
-from amanuensis.guitars.places import QUIETEST, sections
-from amanuensis.guitars.sections import SECTION
+from amanuensis.guitars.timeline import QUIETEST, SECTION, sections
 
 GONE = 0.1
 

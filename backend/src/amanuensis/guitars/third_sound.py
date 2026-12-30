@@ -3,8 +3,9 @@ from itertools import combinations, groupby
 
 import numpy as np
 
+from amanuensis.guitars.directions import ANGLES, angle_at, distance, loudest_tiles, pan_at
 from amanuensis.guitars.panning import StereoSpectrum, stereo_spectrum
-from amanuensis.guitars.places import ANGLES, QUIETEST, SPARSENESS, loudest_tiles, pan_at
+from amanuensis.guitars.timeline import is_silent
 
 COARSE = ANGLES[::2]
 APART = 4
@@ -34,11 +35,11 @@ class Third:
 
 
 def listen(section: np.ndarray, rate: int) -> Heard | None:
-    if np.mean(section**2) <= QUIETEST:
+    if is_silent(section):
         return None
     spectrum = stereo_spectrum(section, rate)
     places, misfit = likeliest_three(spectrum)
-    distances = [_distance(spectrum.left, spectrum.right, _angle(place)) for place in places]
+    distances = [distance(spectrum.left, spectrum.right, angle_at(place)) for place in places]
     nearest = np.argmin(distances, axis=0)
     energy = spectrum.energy()
     left, middle, right = (
@@ -74,12 +75,9 @@ def median_places(places: list[Three]) -> Three:
 
 
 def likeliest_three(spectrum: StereoSpectrum) -> tuple[Three, float]:
-    left, right = loudest_tiles(spectrum)
-    chosen = np.random.default_rng(0).permutation(len(left))[:TILES]
-    left, right = left[chosen], right[chosen]
-    level = np.hypot(np.abs(left), np.abs(right))
-    weights = np.sqrt(level) / np.sqrt(level).sum()
-    misfits = np.stack([(_distance(left, right, a) / level) ** SPARSENESS for a in COARSE])
+    tiles = loudest_tiles(spectrum).sample(TILES)
+    weights = tiles.weights / tiles.weights.sum()
+    misfits = np.stack([tiles.misfits(angle) for angle in COARSE])
     places = range(len(COARSE))
     two = min(
         float(np.minimum(misfits[low], misfits[high]) @ weights)
@@ -101,14 +99,6 @@ def _best_third(
     costs = np.minimum(misfits[first:], np.minimum(misfits[low], misfits[middle])) @ weights
     best = int(np.argmin(costs))
     return float(costs[best]), low, middle, first + best
-
-
-def _angle(place: float) -> float:
-    return float(np.arctan2(1 + place, 1 - place))
-
-
-def _distance(left: np.ndarray, right: np.ndarray, angle: float) -> np.ndarray:
-    return np.asarray(np.abs(left * np.sin(angle) - right * np.cos(angle)))
 
 
 def _notes(energy: np.ndarray, frequencies: np.ndarray) -> np.ndarray:

@@ -3,9 +3,10 @@ from itertools import accumulate, groupby
 
 import numpy as np
 
-from amanuensis.guitars.places import ECHO, HOP, _attacks, pitch_bands, sections
-from amanuensis.guitars.sections import SECTION, faded
+from amanuensis.guitars.likeness import attack_likeness, attacks, pitch_bands
+from amanuensis.guitars.sections import faded
 from amanuensis.guitars.third_sound import Three, listen, median_places
+from amanuensis.guitars.timeline import SECTION, sections
 from amanuensis.guitars.unmix import Parts, unmix_guitars
 
 AGREEMENT = 0.5
@@ -67,26 +68,18 @@ def _playing(parts: Parts, rate: int) -> Playing:
     levels = [float(np.mean(part**2)) for part in parts]
     if not any(levels):
         return (True,) * len(parts)
-    attacks = [_attacks(pitch_bands(part, rate)) if any(part.flat) else None for part in parts]
+    heard = [attacks(pitch_bands(part, rate)) if any(part.flat) else None for part in parts]
 
     def is_echo(index: int) -> bool:
-        own = attacks[index]
+        own = heard[index]
         louder = [
             other
-            for other, level in zip(attacks, levels, strict=True)
+            for other, level in zip(heard, levels, strict=True)
             if level > levels[index] and other is not None
         ]
-        return own is None or any(_likeness(own, other, rate) >= ALIKE for other in louder)
+        return own is None or any(attack_likeness(own, other, rate) >= ALIKE for other in louder)
 
     return tuple(not is_echo(index) for index in range(len(parts)))
-
-
-def _likeness(one: np.ndarray, other: np.ndarray, rate: int) -> float:
-    size = 2 * one.shape[1]
-    together = (np.fft.rfft(one, size).conj() * np.fft.rfft(other, size)).sum(axis=0)
-    likeness = np.fft.irfft(together, size) / np.sqrt((one**2).sum() * (other**2).sum())
-    reach = int(ECHO * rate / HOP)
-    return float(max(likeness[:reach].max(), likeness[-reach:].max()))
 
 
 def _split_between(who: Playing, signal: np.ndarray, rate: int, places: Sequence[float]) -> Parts:
