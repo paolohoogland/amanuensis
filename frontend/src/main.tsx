@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import { createHttpApi } from './api/client'
 import App from './App'
-import { createHttpApi } from './api'
 import { createLoadPlayer } from './mixer/loadPlayer'
 import { restoreTheme } from './theme'
 

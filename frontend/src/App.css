@@ -1,0 +1,16 @@
+header {
+  min-height: 3.5rem;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+header p {
+  margin: 0;
+}
+
+.theme {
+  margin-left: auto;
+}

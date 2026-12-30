@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { StemTab, Tab } from '../api'
+import type { StemTab, Tab } from '../api/client'
 import { TabView } from './TabView'
 
 vi.mock('./AlphaTab', () => ({

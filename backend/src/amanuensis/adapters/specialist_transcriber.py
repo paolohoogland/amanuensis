@@ -14,12 +14,12 @@ from scipy.signal import resample_poly
 from torch import Tensor
 from torch.nn import functional
 
-from amanuensis.audio_io import read_wav
+from amanuensis.audio.note_filters import audible_notes
+from amanuensis.audio.wav import read_wav
 from amanuensis.device import Device
 from amanuensis.domain.instrument import Instrument
 from amanuensis.domain.note import Note
 from amanuensis.domain.pitch import Pitch
-from amanuensis.note_filters import audible_notes
 
 Network = Callable[[Tensor], dict[str, Tensor]]
 Roll = dict[str, np.ndarray]

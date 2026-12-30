@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { SeparationApi, StemTab } from '../api'
+import type { SeparationApi, StemTab } from '../api/client'
 
 const queued = async (_: string, stem: string): Promise<StemTab> => ({
   stem,

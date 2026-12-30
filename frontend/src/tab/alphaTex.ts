@@ -1,4 +1,4 @@
-import type { Tab, TabBar, TabEvent } from '../api'
+import type { Tab, TabBar, TabEvent } from '../api/client'
 
 const TEMPO_CHANGE = 0.08
 

@@ -1,6 +1,6 @@
 import { importer, model, Settings } from '@coderline/alphatab'
 import { describe, expect, it } from 'vitest'
-import type { Tab, TabBar, TabEvent } from '../api'
+import type { Tab, TabBar, TabEvent } from '../api/client'
 import { toAlphaTex } from './alphaTex'
 
 const GUITAR = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2']

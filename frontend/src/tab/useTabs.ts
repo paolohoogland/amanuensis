@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { SeparationApi, StemTab } from '../api'
-import { poll } from '../poll'
+import type { SeparationApi, StemTab } from '../api/client'
+import { poll } from '../api/poll'
 
 export type Tabs = Partial<Record<string, StemTab>>
 

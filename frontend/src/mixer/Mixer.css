@@ -1,0 +1,31 @@
+.mixer {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 1rem;
+  z-index: 1;
+  width: min(24rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: 0.5rem 1rem;
+  background: Canvas;
+  border: 1px solid light-dark(#ccc, #666);
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 30%);
+}
+
+.mixer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mixer li {
+  display: grid;
+  grid-template-columns: 5rem auto auto 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  padding-block: 0.25rem;
+}
+
+.mixer input {
+  min-width: 0;
+}

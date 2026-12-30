@@ -1,0 +1,18 @@
+.song-bar {
+  position: relative;
+  min-height: 3.875rem;
+  border-bottom: 1px solid light-dark(#ccc, #444);
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  isolation: isolate;
+  background: light-dark(white, black);
+}
+
+main > p,
+main > details {
+  margin: 1rem;
+}

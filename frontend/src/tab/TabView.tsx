@@ -1,7 +1,7 @@
-import { isBusy, type StemTab, type Tab } from '../api'
+import { isBusy, type StemTab, type Tab } from '../api/client'
 import type { Player } from '../mixer/player'
-import { formatTime } from '../mixer/time'
-import { stemLabel } from '../stems'
+import { stemLabel } from '../shared/stems'
+import { formatTime } from '../shared/time'
 import { AlphaTab } from './AlphaTab'
 import { toAlphaTex } from './alphaTex'
 

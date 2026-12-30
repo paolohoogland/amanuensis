@@ -1,10 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { isBusy, type SeparationApi } from './api'
-import { ConnectionLost } from './ConnectionLost'
+import './App.css'
+import { isBusy, type SeparationApi } from './api/client'
 import type { LoadPlayer } from './mixer/loadPlayer'
-import { Song } from './Song'
+import { ConnectionLost } from './shared/ConnectionLost'
+import { Song } from './song/Song'
+import { useSeparation } from './song/useSeparation'
 import { toggleTheme } from './theme'
-import { useSeparation } from './useSeparation'
 
 type Props = {
   api: SeparationApi
@@ -29,7 +30,7 @@ export default function App({ api, loadPlayer, pollIntervalMs = 1000 }: Props) {
 
   return (
     <>
-      <header>
+      <header className="bar">
         <h1>Amanuensis</h1>
         <form ref={form} onSubmit={submit}>
           <label>

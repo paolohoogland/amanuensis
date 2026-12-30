@@ -2,20 +2,10 @@ from functools import cached_property
 from pathlib import Path
 from threading import Lock
 
-import torch
 from demucs import api as demucs
 from demucs.audio import save_audio
 
 from amanuensis.device import Device
-
-
-def detect_devices() -> frozenset[Device]:
-    found = set()
-    if torch.cuda.is_available():
-        found.add(Device.CUDA)
-    if torch.backends.mps.is_available():
-        found.add(Device.MPS)
-    return frozenset(found)
 
 
 class DemucsSeparator:
