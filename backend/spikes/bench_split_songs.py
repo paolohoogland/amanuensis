@@ -14,6 +14,9 @@ from amanuensis.guitars.panning import pan_direction
 RATE = 44100
 SECONDS = 10
 TAPS = 512
+ECHOES = 3
+ECHO_DELAY = 0.35
+ECHO_LEVEL = 0.4
 PIECES = {
     "develop": (
         "00_BN1-129-Eb",
@@ -134,6 +137,10 @@ def place(signal: np.ndarray, where: Place, random: np.random.Generator) -> np.n
         wave = 0.012 + 0.004 * np.sin(2 * np.pi * 0.6 * np.arange(len(signal)) / RATE)
         copy = sosfilt(butter(1, 3000, "low", fs=RATE, output="sos"), delayed(signal, wave))
         return np.stack([signal, copy], axis=1) + tail(signal, 0.05, -15, random)
+    if where.effect == "echo":
+        for count in range(1, ECHOES + 1):
+            side = pan_direction(where.pan * (-1) ** count)
+            direct += ECHO_LEVEL**count * np.outer(delayed(signal, ECHO_DELAY * count), side)
     return np.asarray(direct + tail(signal, 0.05, -19, random))
 
 

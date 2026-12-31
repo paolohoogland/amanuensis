@@ -1,99 +1,42 @@
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
-from itertools import accumulate, product
+from itertools import product
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
-from bench_split_songs import PIECES, RATE, Place, place
-from scipy.signal import resample_poly
+from bench_split_songs import PIECES, RATE, Place
+from guitar_songs import Moment, Song, edges, play, recording, split_at_the_right_places
 
 from amanuensis.guitars.places import find_guitars
 from amanuensis.guitars.sections import unmix_sections
 from amanuensis.guitars.unmix import unmix_guitars
 
-PIECE_SECONDS = 20
 LEVELS = (0.05, 0.035)
-FADE = int(0.01 * RATE)
 ORDERS = 3
 WORKERS = 6
 SILENCE = 1e-12
 
 
-@dataclass(frozen=True)
-class Moment:
-    seconds: float
-    places: tuple[Place, Place | None]
-
-
-Song = tuple[Moment, ...]
-Guitars = tuple[np.ndarray, np.ndarray]
-
 HOTEL = Place(-0.2, "wide")
-BELL = (Place(-0.73), Place(0.65))
+BELL = ((Place(-0.73),), (Place(0.65),))
+STEADY = ((Place(-0.33),), (Place(0.43),))
 SONGS: dict[str, Song] = {
-    "steady": (Moment(100, (Place(-0.33), Place(0.43))),),
-    "late": (
-        Moment(40, (Place(-0.33), None)),
-        Moment(60, (Place(-0.33), Place(0.43))),
-    ),
-    "late, wide": (Moment(40, (HOTEL, None)), Moment(60, (HOTEL, Place(0.9)))),
+    "steady": (Moment(100, STEADY),),
+    "late": (Moment(40, ((Place(-0.33),), ())), Moment(60, STEADY)),
+    "late, wide": (Moment(40, ((HOTEL,), ())), Moment(60, ((HOTEL,), (Place(0.9),)))),
     "moving": (
         Moment(40, BELL),
-        Moment(25, (Place(-1.0), Place(0.35))),
+        Moment(25, ((Place(-1.0),), (Place(0.35),))),
         Moment(35, BELL),
     ),
-    "one": (Moment(100, (Place(0.2), None)),),
-    "one, moving": (Moment(60, (Place(0.35), None)), Moment(40, (Place(0.0), None))),
+    "one": (Moment(100, ((Place(0.2),), ())),),
+    "one, moving": (Moment(60, ((Place(0.35),), ())), Moment(40, ((Place(0.0),), ()))),
 }
-
-
-def edges(song: Song) -> list[tuple[int, int]]:
-    ends = [int(end * RATE) for end in accumulate(moment.seconds for moment in song)]
-    return list(zip([0, *ends], ends, strict=False))
-
-
-def play(song: Song, recordings: Guitars, seed: int) -> Guitars:
-    random = np.random.default_rng(seed)
-    first, second = (np.zeros((len(sound), 2)) for sound in recordings)
-    for moment, (start, end) in zip(song, edges(song), strict=True):
-        for guitar, sound, where in zip((first, second), recordings, moment.places, strict=True):
-            if where is not None:
-                guitar[start:] += place(only(sound, start, end)[start:], where, random)
-    return first, second
-
-
-def only(sound: np.ndarray, start: int, end: int) -> np.ndarray:
-    times = np.arange(len(sound))
-    return np.asarray(sound * np.clip(np.minimum(times - start, end - times) / FADE, 0, 1))
-
-
-def split_at_the_right_places(stem: np.ndarray, song: Song) -> Guitars:
-    first, second = np.zeros((2, *stem.shape), dtype=np.float32)
-    for moment, (start, end) in zip(song, edges(song), strict=True):
-        part = stem[start:end].astype(np.float32)
-        low, high = moment.places
-        if high is None:
-            first[start:end] = part
-        else:
-            first[start:end], second[start:end] = unmix_guitars(part, RATE, (low.pan, high.pan))
-    return first, second
 
 
 def leak(stem: np.ndarray, part: np.ndarray, truth: np.ndarray) -> float:
     wrong = np.mean((part - truth) ** 2) + SILENCE
     return float(10 * np.log10(wrong / (np.mean(stem**2) + SILENCE)))
-
-
-def recording(guitarset: Path, pieces: list[str], part: str, level: float) -> np.ndarray:
-    sounds = []
-    for piece in pieces:
-        signal, rate = sf.read(guitarset / "audio" / f"{piece}_{part}_mic.wav")
-        signal = resample_poly(signal, RATE, rate) if rate != RATE else signal
-        sound = only(signal[: PIECE_SECONDS * RATE], 0, PIECE_SECONDS * RATE)
-        sounds.append(level * sound / np.sqrt(np.mean(sound**2)))
-    return np.concatenate(sounds)
 
 
 def measure(guitarset: Path, group: str, name: str, order: int) -> list[list[float]]:
@@ -103,7 +46,7 @@ def measure(guitarset: Path, group: str, name: str, order: int) -> list[list[flo
         for part, level in zip(("comp", "solo"), LEVELS, strict=True)
     )
     song = SONGS[name]
-    first, second = play(song, (comp, solo), seed=order)
+    first, second = play(song, [[comp], [solo]], seed=order)
     stem = (first + second).astype(np.float32)
     places = find_guitars(stem, RATE)
     whole = stem, np.zeros_like(stem)
@@ -136,7 +79,7 @@ def main() -> None:
         for moment, (start, end), values in zip(
             SONGS[name], edges(SONGS[name]), np.array(songs).swapaxes(0, 1), strict=True
         ):
-            guitars = 1 if moment.places[1] is None else 2
+            guitars = sum(map(bool, moment.guitars))
             means = " ".join(f"{value:7.1f}" for value in values.mean(axis=0))
             each = " ".join(f"{value:6.1f}" for value in values[:, 1])
             print(
